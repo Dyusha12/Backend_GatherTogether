@@ -1,0 +1,30 @@
+package com.example.backend_gathertogether.models;
+import jakarta.persistence.*;
+
+@Entity
+@Table(name = "Interests")
+public class Interests {
+
+    @Id
+    @Column(name = "Code_interest")
+    private String code;
+
+    @Column(name = "Name_interest")
+    private String name;
+
+    public String getCode() {
+        return code;
+    }
+
+    public void setCode(String code) {
+        this.code = code;
+    }
+
+    public String getName() {
+        return name;
+    }
+
+    public void setName(String name) {
+        this.name = name;
+    }
+}
