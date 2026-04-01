@@ -1,5 +1,6 @@
 package com.example.backend_gathertogether.controllers;
 
+import com.example.backend_gathertogether.jwt.JwtService;
 import com.example.backend_gathertogether.models.User;
 import com.example.backend_gathertogether.services.UserService;
 import org.springframework.http.ResponseEntity;
@@ -16,9 +17,11 @@ import java.util.List;
 public class UserController {
 
     private final UserService userService;
+    private final JwtService jwtService;
 
-    public UserController(UserService userService) {
+    public UserController(UserService userService, JwtService jwtService) {
         this.userService = userService;
+        this.jwtService = jwtService;
     }
 
     // Получение всех пользователей
@@ -85,7 +88,11 @@ public class UserController {
             throw new RuntimeException("Invalid email or password");
         }
 
-        return ResponseEntity.ok("Login successful");
+        String userId = userService.getUserByEmail(email).getUserCode();
+
+        String token = jwtService.generateToken(userId);
+
+        return ResponseEntity.ok(token);
     }
 
     // Обновление пользователя
