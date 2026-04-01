@@ -1,4 +1,5 @@
 package com.example.backend_gathertogether.models;
+import com.fasterxml.jackson.annotation.JsonIgnore;
 import jakarta.persistence.*;
 
 import java.time.LocalDateTime;
@@ -13,18 +14,21 @@ public class Review {
 
     @ManyToOne
     @JoinColumn(name = "Review_type_code")
+    @JsonIgnore
     private ReviewType type;
 
     @ManyToOne
     @JoinColumn(name = "User_code")
-    private Users user;
+    @JsonIgnore
+    private User user;
 
     @Column(name = "Object_code")
     private String objectCode;
 
     @ManyToOne
     @JoinColumn(name = "Event_code")
-    private Events event;
+    @JsonIgnore
+    private Event event;
 
     @Column(name = "Rating")
     private Integer rating;
@@ -51,12 +55,20 @@ public class Review {
         this.type = type;
     }
 
-    public Users getUser() {
+    public String getTypeCode() {
+        return type != null ? type.getCode() : null;
+    }
+
+    public User getUser() {
         return user;
     }
 
-    public void setUser(Users user) {
+    public void setUser(User user) {
         this.user = user;
+    }
+
+    public String getUserCode() {
+        return user != null ? user.getUserCode() : null;
     }
 
     public String getObjectCode() {
@@ -67,12 +79,16 @@ public class Review {
         this.objectCode = objectCode;
     }
 
-    public Events getEvent() {
+    public Event getEvent() {
         return event;
     }
 
-    public void setEvent(Events event) {
+    public void setEvent(Event event) {
         this.event = event;
+    }
+
+    public String getEventCode() {
+        return event != null ? event.getEventCode() : null;
     }
 
     public Integer getRating() {

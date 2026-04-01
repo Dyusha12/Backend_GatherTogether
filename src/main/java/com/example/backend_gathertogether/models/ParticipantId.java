@@ -6,18 +6,18 @@ import java.io.Serializable;
 @Embeddable
 public class ParticipantId implements Serializable {
 
-    @Column(name = "Event_code")
-    private String eventCode;
+    @Column(name = "Session_code")
+    private String sessionCode;
 
     @Column(name = "User_code")
     private String userCode;
 
     public String getEventCode() {
-        return eventCode;
+        return sessionCode;
     }
 
-    public void setEventCode(String eventCode) {
-        this.eventCode = eventCode;
+    public void setSessionCode(String sessionCode) {
+        this.sessionCode = sessionCode;
     }
 
     public String getUserCode() {
@@ -35,14 +35,14 @@ public class ParticipantId implements Serializable {
 
         ParticipantId that = (ParticipantId) o;
 
-        if (eventCode != null ? !eventCode.equals(that.eventCode) : that.eventCode != null)
+        if (sessionCode != null ? !sessionCode.equals(that.sessionCode) : that.sessionCode != null)
             return false;
         return userCode != null ? userCode.equals(that.userCode) : that.userCode == null;
     }
 
     @Override
     public int hashCode() {
-        int result = eventCode != null ? eventCode.hashCode() : 0;
+        int result = sessionCode != null ? sessionCode.hashCode() : 0;
         result = 31 * result + (userCode != null ? userCode.hashCode() : 0);
         return result;
     }

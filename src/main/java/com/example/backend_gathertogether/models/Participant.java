@@ -9,14 +9,14 @@ public class Participant {
     private ParticipantId id;
 
     @ManyToOne
-    @MapsId("eventCode")
-    @JoinColumn(name = "Event_code")
-    private Events event;
+    @MapsId("sessionCode")
+    @JoinColumn(name = "Session_code")
+    private EventSession session;
 
     @ManyToOne
     @MapsId("userCode")
     @JoinColumn(name = "User_code")
-    private Users user;
+    private User user;
 
     @Column(name = "Status")
     private String status;
@@ -32,19 +32,19 @@ public class Participant {
         this.id = id;
     }
 
-    public Events getEvent() {
-        return event;
+    public EventSession getEventSession() {
+        return session;
     }
 
-    public void setEvent(Events event) {
-        this.event = event;
+    public void setEventSession(EventSession session) {
+        this.session = session;
     }
 
-    public Users getUser() {
+    public User getUser() {
         return user;
     }
 
-    public void setUser(Users user) {
+    public void setUser(User user) {
         this.user = user;
     }
 

@@ -1,5 +1,6 @@
 package com.example.backend_gathertogether.models;
 
+import com.fasterxml.jackson.annotation.JsonBackReference;
 import jakarta.persistence.*;
 
 import java.math.BigDecimal;
@@ -7,7 +8,7 @@ import java.time.LocalDateTime;
 
 @Entity
 @Table(name = "Events")
-public class Events {
+public class Event {
 
     @Id
     @Column(name = "Event_code")
@@ -17,34 +18,22 @@ public class Events {
     @JoinColumn(name = "Type_code_event")
     private TypeEvent type;
 
-    @Column(name = "Number_people")
-    private Integer numberPeople;
+    @Column(name = "Name_event")
+    private String nameEvent;
 
     @ManyToOne
     @JoinColumn(name = "Location_code")
     private EventLocation location;
 
-    @Column(name = "Date_event")
-    private LocalDateTime dateEvent;
-
     @Column(name = "Description")
     private String description;
-
-    @Column(name = "Name_event")
-    private String nameEvent;
 
     @Column(name = "Minimum_age")
     private Integer minimumAge;
 
     @ManyToOne
     @JoinColumn(name = "Creator_code")
-    private Users creator;
-
-    @Column(name = "Status")
-    private String status;
-
-    @Column(name = "Cost")
-    private BigDecimal cost;
+    private User creator;
 
     @Column(name = "Date_creation")
     private LocalDateTime dateCreation;
@@ -65,12 +54,12 @@ public class Events {
         this.type = type;
     }
 
-    public Integer getNumberPeople() {
-        return numberPeople;
+    public String getNameEvent() {
+        return nameEvent;
     }
 
-    public void setNumberPeople(Integer numberPeople) {
-        this.numberPeople = numberPeople;
+    public void setNameEvent(String nameEvent) {
+        this.nameEvent = nameEvent;
     }
 
     public EventLocation getLocation() {
@@ -81,14 +70,6 @@ public class Events {
         this.location = location;
     }
 
-    public LocalDateTime getDateEvent() {
-        return dateEvent;
-    }
-
-    public void setDateEvent(LocalDateTime dateEvent) {
-        this.dateEvent = dateEvent;
-    }
-
     public String getDescription() {
         return description;
     }
@@ -97,13 +78,6 @@ public class Events {
         this.description = description;
     }
 
-    public String getNameEvent() {
-        return nameEvent;
-    }
-
-    public void setNameEvent(String nameEvent) {
-        this.nameEvent = nameEvent;
-    }
 
     public Integer getMinimumAge() {
         return minimumAge;
@@ -113,29 +87,12 @@ public class Events {
         this.minimumAge = minimumAge;
     }
 
-    public Users getCreator() {
+    public User getCreator() {
         return creator;
     }
 
-    public void setCreator(Users creator) {
+    public void setCreator(User creator) {
         this.creator = creator;
-    }
-
-
-    public String getStatus() {
-        return status;
-    }
-
-    public void setStatus(String status) {
-        this.status = status;
-    }
-
-    public BigDecimal getCost() {
-        return cost;
-    }
-
-    public void setCost(BigDecimal cost) {
-        this.cost = cost;
     }
 
     public LocalDateTime getDateCreation() {

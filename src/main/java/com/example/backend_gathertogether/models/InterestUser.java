@@ -11,12 +11,12 @@ public class InterestUser {
     @ManyToOne
     @MapsId("userCode")
     @JoinColumn(name = "User_code")
-    private Users user;
+    private User user;
 
     @ManyToOne
     @MapsId("codeInterest")
     @JoinColumn(name = "Code_interest")
-    private Interests interest;
+    private Interest interest;
 
     public InterestUserId getId() {
         return id;
@@ -26,19 +26,19 @@ public class InterestUser {
         this.id = id;
     }
 
-    public Users getUser() {
+    public User getUser() {
         return user;
     }
 
-    public void setUser(Users user) {
+    public void setUser(User user) {
         this.user = user;
     }
 
-    public Interests getInterest() {
+    public Interest getInterest() {
         return interest;
     }
 
-    public void setInterest(Interests interest) {
+    public void setInterest(Interest interest) {
         this.interest = interest;
     }
 }

@@ -3,7 +3,7 @@ import jakarta.persistence.*;
 
 @Entity
 @Table(name = "Interests")
-public class Interests {
+public class Interest {
 
     @Id
     @Column(name = "Code_interest")

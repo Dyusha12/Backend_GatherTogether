@@ -1,5 +1,6 @@
 package com.example.backend_gathertogether.models;
 
+import com.fasterxml.jackson.annotation.JsonManagedReference;
 import jakarta.persistence.*;
 
 import java.math.BigDecimal;
@@ -9,7 +10,7 @@ import java.util.List;
 
 @Entity
 @Table(name = "Users")
-public class Users {
+public class User {
     @Id
     @Column(name = "User_code")
     private String userCode;
@@ -40,9 +41,6 @@ public class Users {
 
     @Column(name = "Active")
     private Boolean active;
-
-    @OneToMany(mappedBy = "creator")
-    private List<Events> events;
 
 
     public String getUserCode() {
@@ -123,13 +121,5 @@ public class Users {
 
     public void setActive(Boolean active) {
         this.active = active;
-    }
-
-    public List<Events> getEvents() {
-        return events;
-    }
-
-    public void setEvents(List<Events> events) {
-        this.events = events;
     }
 }
