@@ -18,6 +18,8 @@ public interface UserRepository extends JpaRepository<User, String> {
 
     boolean existsByMail(String mail);
 
+    boolean existsByPhoneNumber(String phoneNumber);
+
     @Query(value = "SELECT add_user(:email, :phone, :password, :lastname, :firstname, :birthdate)", nativeQuery = true)
     String addUser(
             @Param("email") String email,
@@ -26,11 +28,5 @@ public interface UserRepository extends JpaRepository<User, String> {
             @Param("lastname") String lastname,
             @Param("firstname") String firstname,
             @Param("birthdate") LocalDate birthdate
-    );
-
-    @Query(value = "SELECT check_password(:email, :password)", nativeQuery = true)
-    Boolean checkPassword(
-            @Param("email") String email,
-            @Param("password") String password
     );
 }

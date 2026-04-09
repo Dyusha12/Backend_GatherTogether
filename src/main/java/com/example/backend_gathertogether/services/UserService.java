@@ -2,6 +2,7 @@ package com.example.backend_gathertogether.services;
 
 import com.example.backend_gathertogether.models.User;
 import com.example.backend_gathertogether.repositories.UserRepository;
+import org.springframework.security.crypto.bcrypt.BCrypt;
 import org.springframework.stereotype.Service;
 
 import java.time.LocalDate;
@@ -46,16 +47,21 @@ public class UserService {
             throw new RuntimeException("User with this email already exists");
         }
 
+        /**
         // Предварительная проверка на существование телефона
         if (phone != null && userRepository.findByPhoneNumber(phone).isPresent()) {
             throw new RuntimeException("User with this phone already exists");
         }
+        **/
+
+        // Хэширование пароля
+        String hashedPassword = hashPassword(password);
 
         // Вызов функции БД
         String newUserId = userRepository.addUser(
                 email,
                 phone,
-                password,
+                hashedPassword,
                 lastName,
                 firstName,
                 birthDate
@@ -68,9 +74,16 @@ public class UserService {
     // Проверка пароля перед входом
     public boolean checkLogin(String email, String password) {
 
-        Boolean result = userRepository.checkPassword(email, password);
+        // Получение пользователя из БД по почте
+        User user = userRepository.findByMail(email)
+                .orElse(null); // Если пользователя нет, возвращаем false
 
-        return result != null && result;
+        if (user == null) {
+            return false;
+        }
+
+        // Проверка пароль через BCrypt
+        return BCrypt.checkpw(password, user.getPassword());
     }
 
     // Обновление данных
@@ -91,8 +104,16 @@ public class UserService {
             user.setSurname(surname);
         }
 
+        if (userRepository.existsByPhoneNumber(phone)) {
+            throw new RuntimeException("User with this phone already exists");
+        }
+
         if (phone != null) {
             user.setPhoneNumber(phone);
+        }
+
+        if (userRepository.existsByMail(email)) {
+            throw new RuntimeException("User with this email already exists");
         }
 
         if (email != null) {
@@ -100,7 +121,8 @@ public class UserService {
         }
 
         if (password != null && !password.isBlank()) {
-            user.setPassword(password);
+            String hashedPassword = hashPassword(password);
+            user.setPassword(hashedPassword);
         }
 
         return userRepository.save(user);
@@ -126,5 +148,10 @@ public class UserService {
         User user = getUserById(userCode);
         user.setActive(true);
         userRepository.save(user);
+    }
+
+    // Функция для безопасного хэширования пароля
+    private String hashPassword(String password) {
+        return BCrypt.hashpw(password, BCrypt.gensalt());
     }
 }

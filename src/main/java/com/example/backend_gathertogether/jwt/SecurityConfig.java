@@ -31,6 +31,7 @@ public class SecurityConfig {
 
         return http
                 .csrf(csrf -> csrf.disable())
+                .httpBasic(httpBasic -> httpBasic.disable()) // Отключение базовой конфигурации безопасности
                 .authorizeHttpRequests(auth -> auth // Настройка доступа к эндпоинтам
                         .requestMatchers( // Разрешен доступ без токена
                                 "/gather-together/users/login",
