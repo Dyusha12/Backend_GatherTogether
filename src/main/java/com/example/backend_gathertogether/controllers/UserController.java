@@ -3,10 +3,12 @@ package com.example.backend_gathertogether.controllers;
 import com.example.backend_gathertogether.jwt.JwtService;
 import com.example.backend_gathertogether.models.User;
 import com.example.backend_gathertogether.services.UserService;
+import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
+import org.springframework.web.multipart.MultipartFile;
 
 import java.time.LocalDate;
 import java.util.List;
@@ -163,5 +165,49 @@ public class UserController {
     @GetMapping("/by-email")
     public ResponseEntity<User> getUserByEmail(@RequestParam String email) {
         return ResponseEntity.ok(userService.getUserByEmail(email));
+    }
+
+    // Загрузка фотографии пользователя
+    @Operation(
+            summary = "Загрузить фото профиля",
+            description = "Сохраняет фотографию пользователя для профиля"
+    )
+    @PostMapping(value = "/{id}/avatar", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+    public ResponseEntity<String> uploadPhoto(
+            @PathVariable String id,
+            @RequestPart("file") MultipartFile file
+    ){
+        userService.uploadUserPhoto(id, file);
+        return ResponseEntity.ok("Photo uploaded");
+    }
+
+    // Просмотр фотографии пользователя
+    @Operation(
+            summary = "Получение фото профиля",
+            description = "Позволяет просмотреть текущую картинку профиля пользователя"
+    )
+    @GetMapping("/{id}/avatar")
+    public ResponseEntity<byte[]> getPhoto(@PathVariable String id) {
+
+        User user = userService.getUserById(id);
+
+        if (user.getAvatar() == null) {
+            return ResponseEntity.notFound().build();
+        }
+
+        return ResponseEntity.ok()
+                .header("Content-Type", "image/jpeg")
+                .body(user.getAvatar());
+    }
+
+    // Удаление фотографии пользователя
+    @Operation(
+            summary = "Удаление фото профиля",
+            description = "Позволяет удалить текущую картинку профиля пользователя"
+    )
+    @DeleteMapping("/{id}/avatar")
+    public ResponseEntity<String> deleteAvatar(@PathVariable String id) {
+        userService.deleteUserPhoto(id);
+        return ResponseEntity.ok("Avatar deleted");
     }
 }

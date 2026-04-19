@@ -1,7 +1,9 @@
 package com.example.backend_gathertogether.services;
 
+import com.example.backend_gathertogether.dto.LocationRatingStats;
 import com.example.backend_gathertogether.models.EventLocation;
 import com.example.backend_gathertogether.repositories.EventLocationRepository;
+import com.example.backend_gathertogether.repositories.ReviewEventRepository;
 import org.springframework.stereotype.Service;
 
 import java.math.BigDecimal;
@@ -12,7 +14,7 @@ public class EventLocationService {
 
     private final EventLocationRepository locationRepository;
 
-    public EventLocationService(EventLocationRepository locationRepository) {
+    public EventLocationService(EventLocationRepository locationRepository,  ReviewEventRepository reviewEventRepository) {
         this.locationRepository = locationRepository;
     }
 
@@ -31,10 +33,11 @@ public class EventLocationService {
     public void createLocation(String name,
                                String address,
                                BigDecimal lat,
-                               BigDecimal lon) {
+                               BigDecimal lon,
+                               String description) {
 
         // Проверка на уникальность
-        if (locationRepository.existsByNameEventAndAddress(name, address)) {
+        if (locationRepository.existsByNameLocationAndAddress(name, address)) {
             throw new RuntimeException("Location already exists");
         }
 
@@ -42,7 +45,7 @@ public class EventLocationService {
         validateCoordinates(lat, lon);
 
         // Вызов процедуры
-        locationRepository.addPlace(name, address, lat, lon);
+        locationRepository.addPlace(name, address, lat, lon,  description);
     }
 
     // Обновление данных
@@ -51,12 +54,13 @@ public class EventLocationService {
                                         String address,
                                         BigDecimal latitude,
                                         BigDecimal longitude,
-                                        BigDecimal rating) {
+                                        BigDecimal rating,
+                                        String description) {
 
         EventLocation location = getLocationById(locationCode);
 
         if (name != null) {
-            location.setNameEvent(name);
+            location.setNameLocation(name);
         }
 
         if (address != null) {
@@ -73,6 +77,10 @@ public class EventLocationService {
 
         if (rating != null) {
             location.setRating(rating);
+        }
+
+        if (description != null) {
+            location.setDescription(description);
         }
 
         // Валидация координат после обновления
@@ -96,7 +104,7 @@ public class EventLocationService {
 
     // Поиск по названию
     public List<EventLocation> searchByName(String name) {
-        return locationRepository.findByNameEventContainingIgnoreCase(name);
+        return locationRepository.findByNameLocationContainingIgnoreCase(name);
     }
 
     // Локации с высоким рейтингом
@@ -104,8 +112,7 @@ public class EventLocationService {
         return locationRepository.findByRatingGreaterThanEqual(rating);
     }
 
-    // Валидация
-
+    // Валидация координат
     private void validateCoordinates(BigDecimal lat, BigDecimal lon) {
 
         if (lat != null) {
@@ -121,5 +128,24 @@ public class EventLocationService {
                 throw new RuntimeException("Longitude must be between -180 and 180");
             }
         }
+    }
+
+    // Получение статистики рейтинга локации
+    public LocationRatingStats getLocationRatingStats(String locationCode) {
+
+        Object row = locationRepository.getLocationRatingStats(locationCode);
+        Object[] r = (Object[]) row;
+
+        // Преобразование результата в dto
+        return new LocationRatingStats(
+                (BigDecimal) r[0],
+                ((Number) r[1]).longValue(),
+
+                ((Number) r[2]).longValue(),
+                ((Number) r[3]).longValue(),
+                ((Number) r[4]).longValue(),
+                ((Number) r[5]).longValue(),
+                ((Number) r[6]).longValue()
+        );
     }
 }

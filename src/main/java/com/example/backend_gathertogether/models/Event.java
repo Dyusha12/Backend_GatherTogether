@@ -1,6 +1,7 @@
 package com.example.backend_gathertogether.models;
 
 import com.fasterxml.jackson.annotation.JsonBackReference;
+import com.fasterxml.jackson.annotation.JsonIgnore;
 import jakarta.persistence.*;
 
 import java.math.BigDecimal;
@@ -21,6 +22,9 @@ public class Event {
     @Column(name = "Name_event")
     private String nameEvent;
 
+    @Column(name = "Rating")
+    private BigDecimal rating;
+
     @ManyToOne
     @JoinColumn(name = "Location_code")
     private EventLocation location;
@@ -33,6 +37,7 @@ public class Event {
 
     @ManyToOne
     @JoinColumn(name = "Creator_code")
+    @JsonIgnore
     private User creator;
 
     @Column(name = "Date_creation")
@@ -62,6 +67,14 @@ public class Event {
         this.nameEvent = nameEvent;
     }
 
+    public BigDecimal getRating() {
+        return rating;
+    }
+
+    public void setRating(BigDecimal rating) {
+        this.rating = rating;
+    }
+
     public EventLocation getLocation() {
         return location;
     }
@@ -85,6 +98,10 @@ public class Event {
 
     public void setMinimumAge(Integer minimumAge) {
         this.minimumAge = minimumAge;
+    }
+
+    public String getCreatorCode() {
+        return creator != null ? creator.getUserCode() : null;
     }
 
     public User getCreator() {

@@ -1,7 +1,10 @@
 package com.example.backend_gathertogether.models;
 
+import com.fasterxml.jackson.annotation.JsonIgnore;
 import com.fasterxml.jackson.annotation.JsonManagedReference;
 import jakarta.persistence.*;
+import org.hibernate.annotations.JdbcTypeCode;
+import org.hibernate.annotations.Type;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
@@ -41,6 +44,11 @@ public class User {
 
     @Column(name = "Active")
     private Boolean active;
+
+    @JdbcTypeCode(java.sql.Types.BINARY)
+    @Column(name = "Avatar", columnDefinition = "bytea")
+    @JsonIgnore
+    private byte[] avatar;
 
 
     public String getUserCode() {
@@ -121,5 +129,13 @@ public class User {
 
     public void setActive(Boolean active) {
         this.active = active;
+    }
+
+    public byte[] getAvatar() {
+        return avatar;
+    }
+
+    public void setAvatar(byte[] avatar) {
+        this.avatar = avatar;
     }
 }

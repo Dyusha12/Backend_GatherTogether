@@ -4,14 +4,17 @@ import com.example.backend_gathertogether.models.User;
 import com.example.backend_gathertogether.repositories.UserRepository;
 import org.springframework.security.crypto.bcrypt.BCrypt;
 import org.springframework.stereotype.Service;
+import org.springframework.web.multipart.MultipartFile;
 
 import java.time.LocalDate;
+import java.util.Arrays;
 import java.util.List;
 
 @Service
 public class UserService {
 
     private final UserRepository userRepository;
+    private static final long MAX_FILE_SIZE = 2 * 1024 * 1024;
 
     public UserService(UserRepository userRepository) {
         this.userRepository = userRepository;
@@ -153,5 +156,47 @@ public class UserService {
     // Функция для безопасного хэширования пароля
     private String hashPassword(String password) {
         return BCrypt.hashpw(password, BCrypt.gensalt());
+    }
+
+    // Загрузка фотографии пользователя
+    public void uploadUserPhoto(String userId, MultipartFile file) {
+
+        if (file.isEmpty()) {
+            throw new RuntimeException("File is empty");
+        }
+
+        if (file.getSize() > MAX_FILE_SIZE) {
+            throw new RuntimeException("File too large. Max allowed size is 2MB");
+        }
+
+        String contentType = file.getContentType();
+
+        if (contentType == null || !contentType.startsWith("image/")) {
+            throw new RuntimeException("Only image files are allowed");
+        }
+
+        try {
+            User user = getUserById(userId);
+            byte[] imageBytes = file.getBytes();
+            user.setAvatar(imageBytes);
+            userRepository.save(user);
+
+        } catch (Exception e) {
+            throw new RuntimeException("Failed to upload photo", e);
+        }
+    }
+
+    // Удаление фотографии пользователя
+    public void deleteUserPhoto(String userId) {
+        User user = getUserById(userId);
+
+        // Если аватар уже пустой, то ничего не происходит
+        if (user.getAvatar() == null || user.getAvatar().length == 0) {
+            throw new RuntimeException("Avatar already empty");
+        }
+
+        // Удаление фото
+        user.setAvatar(null);
+        userRepository.save(user);
     }
 }

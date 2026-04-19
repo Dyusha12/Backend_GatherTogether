@@ -11,8 +11,8 @@ public class EventLocation {
     @Column(name = "Location_code")
     private String locationCode;
 
-    @Column(name = "Name_event")
-    private String nameEvent;
+    @Column(name = "Name_location")
+    private String nameLocation;
 
     @Column(name = "Address")
     private String address;
@@ -26,6 +26,9 @@ public class EventLocation {
     @Column(name = "Longitude")
     private BigDecimal longitude;
 
+    @Column(name = "Description")
+    private String description;
+
     public String getLocationCode() {
         return locationCode;
     }
@@ -34,12 +37,12 @@ public class EventLocation {
         this.locationCode = locationCode;
     }
 
-    public String getNameEvent() {
-        return nameEvent;
+    public String getNameLocation() {
+        return nameLocation;
     }
 
-    public void setNameEvent(String nameEvent) {
-        this.nameEvent = nameEvent;
+    public void setNameLocation(String nameLocation) {
+        this.nameLocation = nameLocation;
     }
 
     public String getAddress() {
@@ -72,5 +75,13 @@ public class EventLocation {
 
     public void setLongitude(BigDecimal longitude) {
         this.longitude = longitude;
+    }
+
+    public String getDescription() {
+        return description;
+    }
+
+    public void setDescription(String description) {
+        this.description = description;
     }
 }

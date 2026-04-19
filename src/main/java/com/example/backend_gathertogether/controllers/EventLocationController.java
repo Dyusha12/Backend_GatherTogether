@@ -1,5 +1,6 @@
 package com.example.backend_gathertogether.controllers;
 
+import com.example.backend_gathertogether.dto.LocationRatingStats;
 import com.example.backend_gathertogether.models.EventLocation;
 import com.example.backend_gathertogether.services.EventLocationService;
 import io.swagger.v3.oas.annotations.tags.Tag;
@@ -51,14 +52,16 @@ public class EventLocationController {
             @RequestParam String name,
             @RequestParam String address,
             @RequestParam(required = false) Double latitude,
-            @RequestParam(required = false) Double longitude
+            @RequestParam(required = false) Double longitude,
+            @RequestParam(required = false) String description
     ) {
 
         locationService.createLocation(
                 name,
                 address,
                 latitude != null ? BigDecimal.valueOf(latitude) : null,
-                longitude != null ? BigDecimal.valueOf(longitude) : null
+                longitude != null ? BigDecimal.valueOf(longitude) : null,
+                description != null ? description : null
         );
 
         return ResponseEntity.ok("Location created successfully");
@@ -77,7 +80,8 @@ public class EventLocationController {
             @RequestParam(required = false) String address,
             @RequestParam(required = false) Double latitude,
             @RequestParam(required = false) Double longitude,
-            @RequestParam(required = false) Double rating
+            @RequestParam(required = false) Double rating,
+            @RequestParam(required = false) String description
     ) {
 
         return ResponseEntity.ok(
@@ -87,7 +91,8 @@ public class EventLocationController {
                         address,
                         latitude != null ? BigDecimal.valueOf(latitude) : null,
                         longitude != null ? BigDecimal.valueOf(longitude) : null,
-                        rating != null ? BigDecimal.valueOf(rating) : null
+                        rating != null ? BigDecimal.valueOf(rating) : null,
+                        description != null ? description : null
                 )
         );
     }
@@ -133,5 +138,15 @@ public class EventLocationController {
     @GetMapping("/top")
     public ResponseEntity<List<EventLocation>> getTopLocations(@RequestParam BigDecimal rating) {
         return ResponseEntity.ok(locationService.getTopLocations(rating));
+    }
+
+    // Получение статистики рейтинга локации
+    @Operation(
+            summary = "Получение рейтинга локации",
+            description = "Возвращает статистику по отзывам мероприятий на локации: средний рейтинг, общее количество отзывов и распределение оценок"
+    )
+    @GetMapping("/{locationCode}/rating-stats")
+    public LocationRatingStats getStats(@PathVariable String locationCode) {
+        return locationService.getLocationRatingStats(locationCode);
     }
 }

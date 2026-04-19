@@ -5,12 +5,12 @@ import jakarta.persistence.*;
 import java.time.LocalDateTime;
 
 @Entity
-@Table(name = "Reviews_location")
-public class ReviewLocation {
+@Table(name = "Reviews_event")
+public class ReviewEvent {
 
     @Id
-    @Column(name = "Review_code_location")
-    private String reviewCodeLocation;
+    @Column(name = "Review_code_event")
+    private String reviewCodeEvent;
 
     @ManyToOne
     @JoinColumn(name = "Review_type_code")
@@ -19,13 +19,12 @@ public class ReviewLocation {
 
     @ManyToOne
     @JoinColumn(name = "User_code")
-    @JsonIgnore
     private User user;
 
     @ManyToOne
-    @JoinColumn(name = "Location_code")
+    @JoinColumn(name = "Event_Code")
     @JsonIgnore
-    private EventLocation location;
+    private Event event;
 
     @Column(name = "Rating")
     private Integer rating;
@@ -36,12 +35,12 @@ public class ReviewLocation {
     @Column(name = "Date_creation")
     private LocalDateTime dateCreation;
 
-    public String getReviewCodeLocation() {
-        return reviewCodeLocation;
+    public String getReviewCodeEvent() {
+        return reviewCodeEvent;
     }
 
-    public void setReviewCodeLocation(String reviewCodeLocation) {
-        this.reviewCodeLocation = reviewCodeLocation;
+    public void setReviewCodeEvent(String reviewCodeEvent) {
+        this.reviewCodeEvent = reviewCodeEvent;
     }
 
     public ReviewType getType() {
@@ -64,20 +63,17 @@ public class ReviewLocation {
         this.user = user;
     }
 
-    public String getUserCode() {
-        return user != null ? user.getUserCode() : null;
+
+    public Event getEvent() {
+        return event;
     }
 
-    public EventLocation getLocation() {
-        return location;
+    public void setEvent(Event event) {
+        this.event = event;
     }
 
-    public void setLocation(EventLocation location) {
-        this.location = location;
-    }
-
-    public String getLocationCode() {
-        return location != null ? location.getLocationCode() : null;
+    public String getEventCode() {
+        return event != null ? event.getEventCode() : null;
     }
 
     public Integer getRating() {
