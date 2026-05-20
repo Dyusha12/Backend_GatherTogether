@@ -12,6 +12,7 @@ public class Interest {
     @Column(name = "Name_interest")
     private String name;
 
+    // Геттеры и сеттеры
     public String getCode() {
         return code;
     }

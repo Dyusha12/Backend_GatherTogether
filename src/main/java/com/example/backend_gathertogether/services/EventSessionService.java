@@ -4,7 +4,10 @@ import com.example.backend_gathertogether.models.Event;
 import com.example.backend_gathertogether.models.EventSession;
 import com.example.backend_gathertogether.repositories.EventRepository;
 import com.example.backend_gathertogether.repositories.EventSessionRepository;
+import org.springframework.dao.DataAccessException;
+import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
+import org.springframework.web.server.ResponseStatusException;
 
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
@@ -12,7 +15,6 @@ import java.util.List;
 
 @Service
 public class EventSessionService {
-
     private final EventSessionRepository sessionRepository;
     private final EventRepository eventRepository;
 
@@ -27,79 +29,171 @@ public class EventSessionService {
         return sessionRepository.findAll();
     }
 
-    // Получение сессии по ID
-    public EventSession getSessionById(String sessionCode) {
-        return sessionRepository.findById(sessionCode)
-                .orElseThrow(() -> new RuntimeException("Session not found"));
+    // Получение текущих и будущих сессий
+    public List<EventSession> getUpcomingAndCurrentSessions() {
+        return sessionRepository.findAllUpcomingAndCurrent(LocalDateTime.now());
     }
 
-    // Получение сессии конкретного события
+    // Получение текущих и будущих сессий конкретного мероприятия
+    public List<EventSession> getUpcomingAndCurrentSessionsByEvent(String eventCode) {
+        // Проверка существования мероприятия
+        if (!eventRepository.existsById(eventCode)) {
+            throw new ResponseStatusException(
+                    HttpStatus.NOT_FOUND,
+                    "Event not found"
+            );
+        }
+
+        return sessionRepository.findUpcomingAndCurrentByEvent(eventCode, LocalDateTime.now());
+    }
+
+    // Получение сессии по идентификатору
+    public EventSession getSessionById(String sessionCode) {
+        return sessionRepository.findById(sessionCode)
+                .orElseThrow(() -> new ResponseStatusException(
+                HttpStatus.NOT_FOUND, "Session not found"));
+    }
+
+    // Получение всех сессий конкретного мероприятия
     public List<EventSession> getSessionsByEvent(String eventCode) {
+        // Проверка существования мероприятия
+        if (!eventRepository.existsById(eventCode)) {
+            throw new ResponseStatusException(
+                    HttpStatus.NOT_FOUND,
+                    "Event not found"
+            );
+        }
+
         return sessionRepository.findByEvent_EventCode(eventCode);
     }
 
-    // Будущие сессии
-    public List<EventSession> getUpcomingSessions() {
-        return sessionRepository.findByDateEventAfter(LocalDateTime.now());
-    }
-
     // Создание сессии через процедуру
-    public void createSession(String eventCode,
-                              LocalDateTime date,
-                              Integer people,
-                              String status,
-                              BigDecimal price) {
+    public String createSession(String eventCode,
+                                LocalDateTime date,
+                                Integer people,
+                                Integer ticketsTotal,
+                                BigDecimal cost) {
 
+        // Проверка существования мероприятия
         if (!eventRepository.existsById(eventCode)) {
-            throw new RuntimeException("Event not found");
+            throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Event not found");
         }
 
-        if (people != null && people <= 0) {
-            throw new RuntimeException("Number of people must be > 0");
+        // Проверка количества участников
+        if (people != null && people < 0) {
+            throw new ResponseStatusException(
+                    HttpStatus.BAD_REQUEST,
+                    "People count must be >= 0"
+            );
         }
 
-        if (price != null && price.compareTo(BigDecimal.ZERO) < 0) {
-            throw new RuntimeException("Price must be >= 0");
+        // Проверка количества билетов
+        if (ticketsTotal == null || ticketsTotal < 0) {
+            throw new ResponseStatusException(
+                    HttpStatus.BAD_REQUEST,
+                    "Tickets must be >= 0"
+            );
         }
 
-        sessionRepository.addSession(
-                eventCode,
-                date,
-                people,
-                status != null ? status : "ACTIVE",
-                price != null ? price : BigDecimal.ZERO
-        );
+        // Проверка стоимости билета
+        if (cost != null && cost.compareTo(BigDecimal.ZERO) < 0) {
+            throw new ResponseStatusException(
+                    HttpStatus.BAD_REQUEST, "Cost must be >= 0");
+        }
+
+        // Вызов процедуры
+        try {
+            return sessionRepository.addSession(
+                    eventCode,
+                    date,
+                    people,
+                    cost != null ? cost : BigDecimal.ZERO,
+                    ticketsTotal
+            );
+        } catch (Exception ex) {
+            throw new ResponseStatusException(HttpStatus.INTERNAL_SERVER_ERROR, "Failed to create event session", ex);
+        }
+
     }
 
+    // Обновление информации о сессии
     public EventSession updateSession(String sessionCode,
                                       String eventCode,
                                       LocalDateTime dateEvent,
-                                      String status) {
+                                      Integer people,
+                                      Integer ticketsTotal,
+                                      BigDecimal cost) {
 
+        // Получение сессии по идентификатору
         EventSession session = getSessionById(sessionCode);
 
-        // Проверки
+        // Обновление мероприятия сессии
         if (eventCode != null) {
             Event event = eventRepository.findById(eventCode)
-                    .orElseThrow(() -> new RuntimeException("Event not found"));
+                    .orElseThrow(() -> new ResponseStatusException(
+                            HttpStatus.NOT_FOUND, "Event not found"));
             session.setEvent(event);
         }
 
+        // Обновление даты проведения
         if (dateEvent != null) {
             session.setDateEvent(dateEvent);
         }
 
-        if (status != null) {
-            session.setStatus(status);
+        // Проверка и обновление количества участников
+        if (people != null) {
+            if (people < 0) {
+                throw new ResponseStatusException(
+                        HttpStatus.BAD_REQUEST,
+                        "People must be >= 0"
+                );
+            }
+            session.setNumberPeople(people);
         }
 
-        return sessionRepository.save(session);
+        // Проверка и обновление количества билетов
+        if (ticketsTotal != null) {
+            if (ticketsTotal <= 0) {
+                throw new ResponseStatusException(
+                        HttpStatus.BAD_REQUEST,
+                        "Tickets must be > 0"
+                );
+            }
+
+            // Проверка уже забронированных билетов
+            if (ticketsTotal < session.getTicketsTotal() - session.getTicketsAvailable()) {
+                throw new ResponseStatusException(
+                        HttpStatus.BAD_REQUEST,
+                        "Cannot reduce tickets below already booked"
+                );
+            }
+            session.setTicketsTotal(ticketsTotal);
+            session.setTicketsAvailable(ticketsTotal);
+        }
+
+        // Проверка и обновление стоимости
+        if (cost != null) {
+            if (cost.compareTo(BigDecimal.ZERO) < 0) {
+                throw new ResponseStatusException(
+                        HttpStatus.BAD_REQUEST,
+                        "Cost must be >= 0"
+                );
+            }
+            session.setCost(cost);
+        }
+
+        try {
+            return sessionRepository.save(session);
+        } catch (Exception ex) {
+            throw new ResponseStatusException(HttpStatus.INTERNAL_SERVER_ERROR, "Failed to update event session", ex);
+        }
     }
 
     // Удаление сессии
     public void deleteSession(String sessionCode) {
         if (!sessionRepository.existsById(sessionCode)) {
-            throw new RuntimeException("Session not found");
+            throw new ResponseStatusException(
+                    HttpStatus.NOT_FOUND, "Session not found");
         }
         sessionRepository.deleteById(sessionCode);
     }

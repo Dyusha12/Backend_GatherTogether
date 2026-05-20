@@ -18,6 +18,7 @@ public class InterestUser {
     @JoinColumn(name = "Code_interest")
     private Interest interest;
 
+    // Геттеры и сеттеры
     public InterestUserId getId() {
         return id;
     }

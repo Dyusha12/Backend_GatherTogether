@@ -13,15 +13,16 @@ import java.util.List;
 @Repository
 public interface ReviewEventRepository extends JpaRepository<ReviewEvent, String> {
 
+    // Получение всех отзывов пользователя
     List<ReviewEvent> findByUser_UserCode(String userCode);
 
+    // Получение всех отзывов по событию
     List<ReviewEvent> findByEvent_EventCode(String eventCode);
 
-
-    @Modifying
+    // Создание отзыва через хранимую функцию БД
     @Transactional
-    @Query(value = "CALL add_review_event(:type, :user, :event, :rating, :comment)", nativeQuery = true)
-    void addReviewEvent(
+    @Query(value = "SELECT * FROM add_review_event(:type, :user, :event, :rating, :comment)", nativeQuery = true)
+    ReviewEvent addReviewEvent(
             @Param("type") String type,
             @Param("user") String user,
             @Param("event") String event,
@@ -29,11 +30,14 @@ public interface ReviewEventRepository extends JpaRepository<ReviewEvent, String
             @Param("comment") String comment
     );
 
+    // Получение среднего рейтинга события
     @Query("SELECT AVG(r.rating) FROM ReviewEvent r WHERE r.event.eventCode = :eventCode")
     Double getAverageRating(@Param("eventCode") String eventCode);
 
+    // Получение количества отзывов события
     @Query("SELECT COUNT(r) FROM ReviewEvent r WHERE r.event.eventCode = :eventCode")
     Long getReviewCount(@Param("eventCode") String eventCode);
 
+    // Проверка существования отзыва пользователя на событие
     boolean existsByUser_UserCodeAndEvent_EventCode(String userCode, String eventCode);
 }

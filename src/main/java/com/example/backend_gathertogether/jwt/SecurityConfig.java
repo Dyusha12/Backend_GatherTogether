@@ -2,6 +2,7 @@ package com.example.backend_gathertogether.jwt;
 
 import com.example.backend_gathertogether.jwt.JwtFilter;
 import com.example.backend_gathertogether.jwt.JwtService;
+import jakarta.servlet.DispatcherType;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
@@ -36,11 +37,15 @@ public class SecurityConfig {
                         .requestMatchers( // Разрешен доступ без токена
                                 "/gather-together/users/login",
                                 "/gather-together/users/register",
+                                "/gather-together/users/check-email",
+                                "/gather-together/users/refresh",
+                                "/gather-together/email-auth/send-code",
                                 "/swagger-ui/**",
                                 "/v3/api-docs/**",
                                 "/swagger-ui.html"
                         ).permitAll()
-
+                        // Разрешение на обработку ошибок
+                        .dispatcherTypeMatchers(DispatcherType.ERROR).permitAll()
                         // Остальные запросы требуют токена
                         .anyRequest().authenticated()
                 )

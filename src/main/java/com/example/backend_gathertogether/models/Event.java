@@ -3,6 +3,7 @@ package com.example.backend_gathertogether.models;
 import com.fasterxml.jackson.annotation.JsonBackReference;
 import com.fasterxml.jackson.annotation.JsonIgnore;
 import jakarta.persistence.*;
+import org.hibernate.annotations.JdbcTypeCode;
 
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
@@ -32,6 +33,9 @@ public class Event {
     @Column(name = "Description")
     private String description;
 
+    @Column(name = "Duration_minutes")
+    private Integer durationMinutes;
+
     @Column(name = "Minimum_age")
     private Integer minimumAge;
 
@@ -43,6 +47,15 @@ public class Event {
     @Column(name = "Date_creation")
     private LocalDateTime dateCreation;
 
+    @Column(name = "Activity_rating")
+    private Integer activityRating;
+
+    @JdbcTypeCode(java.sql.Types.BINARY)
+    @Column(name = "Image", columnDefinition = "bytea")
+    @JsonIgnore
+    private byte[] image;
+
+    // Геттеры и сеттеры
     public String getEventCode() {
         return eventCode;
     }
@@ -91,6 +104,13 @@ public class Event {
         this.description = description;
     }
 
+    public Integer getDurationMinutes() {
+        return durationMinutes;
+    }
+
+    public void setDurationMinutes(Integer durationMinutes) {
+        this.durationMinutes = durationMinutes;
+    }
 
     public Integer getMinimumAge() {
         return minimumAge;
@@ -118,5 +138,20 @@ public class Event {
 
     public void setDateCreation(LocalDateTime dateCreation) {
         this.dateCreation = dateCreation;
+    }
+
+    public Integer getActivityRating() {
+        return activityRating;
+    }
+
+    public void setActivityRating(Integer activityRating) {
+        this.activityRating = activityRating;
+    }
+
+    public byte[] getImage() {
+        return image;
+    }
+    public void setImage(byte[] image) {
+        this.image = image;
     }
 }

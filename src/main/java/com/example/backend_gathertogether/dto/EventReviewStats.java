@@ -10,6 +10,7 @@ public class EventReviewStats {
         this.reviewCount = reviewCount;
     }
 
+    // Геттеры и сеттеры
     public Double getRating() {
         return rating;
     }

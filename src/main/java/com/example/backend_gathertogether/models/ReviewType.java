@@ -12,6 +12,7 @@ public class ReviewType {
     @Column(name = "Name_review_type")
     private String name;
 
+    // Геттеры и сеттеры
     public String getCode() {
         return code;
     }

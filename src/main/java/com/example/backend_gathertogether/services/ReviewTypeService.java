@@ -2,7 +2,12 @@ package com.example.backend_gathertogether.services;
 
 import com.example.backend_gathertogether.models.ReviewType;
 import com.example.backend_gathertogether.repositories.ReviewTypeRepository;
+import org.springframework.dao.DataAccessException;
+import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.http.HttpStatus;
+import org.springframework.jdbc.UncategorizedSQLException;
 import org.springframework.stereotype.Service;
+import org.springframework.web.server.ResponseStatusException;
 
 import java.util.List;
 
@@ -23,7 +28,7 @@ public class ReviewTypeService {
     // Получение типа по ID
     public ReviewType getTypeById(String typeCode) {
         return reviewTypeRepository.findById(typeCode)
-                .orElseThrow(() -> new RuntimeException("Review type not found"));
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Review type not found"));
     }
 
     // Создание типа отзыва через процедуру
@@ -31,34 +36,42 @@ public class ReviewTypeService {
 
         // Проверка на уникальность
         if (reviewTypeRepository.findByName(name).isPresent()) {
-            throw new RuntimeException("Review type already exists");
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "Review type already exists");
         }
 
-        // Вызов процедуры
-        reviewTypeRepository.addTypeReview(name);
+        try {
+            // Вызов процедуры
+            reviewTypeRepository.addTypeReview(name);
+        } catch (Exception ex) {
+            throw new ResponseStatusException(HttpStatus.INTERNAL_SERVER_ERROR, "Failed to create review type");
+        }
     }
 
     // Обновление типа
     public ReviewType updateType(String typeCode, ReviewType updated) {
-
+        // Получение типа по идентификатору
         ReviewType type = getTypeById(typeCode);
 
         // Проверка на уникальность
         if (reviewTypeRepository.findByName(updated.getName()).isPresent()
                 && !type.getName().equals(updated.getName())) {
-            throw new RuntimeException("Review type with this name already exists");
+            throw new ResponseStatusException(HttpStatus.CONFLICT,"Review type with this name already exists");
         }
 
         type.setName(updated.getName());
 
-        return reviewTypeRepository.save(type);
+        try {
+            return reviewTypeRepository.save(type);
+        } catch (Exception ex) {
+            throw new ResponseStatusException(HttpStatus.INTERNAL_SERVER_ERROR, "Failed to update review type", ex);
+        }
     }
 
     // Удаление типа
     public void deleteType(String typeCode) {
-
+        // Проверка существования типа
         if (!reviewTypeRepository.existsById(typeCode)) {
-            throw new RuntimeException("Review type not found");
+            throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Review type not found");
         }
 
         reviewTypeRepository.deleteById(typeCode);

@@ -4,32 +4,39 @@ import com.example.backend_gathertogether.models.Event;
 import com.example.backend_gathertogether.models.EventLocation;
 import com.example.backend_gathertogether.models.TypeEvent;
 import com.example.backend_gathertogether.models.User;
-import com.example.backend_gathertogether.repositories.EventLocationRepository;
-import com.example.backend_gathertogether.repositories.EventRepository;
-import com.example.backend_gathertogether.repositories.TypeEventRepository;
-import com.example.backend_gathertogether.repositories.UserRepository;
+import com.example.backend_gathertogether.repositories.*;
+import org.springframework.dao.DataAccessException;
+import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
+import org.springframework.web.multipart.MultipartFile;
+import org.springframework.web.server.ResponseStatusException;
 
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.util.List;
 
+
 @Service
 public class EventService {
+    // Максимальный размер загружаемого файла
+    private static final long MAX_FILE_SIZE = 2 * 1024 * 1024;
 
     private final EventRepository eventRepository;
     private final EventLocationRepository locationRepository;
     private final UserRepository userRepository;
     private final TypeEventRepository typeEventRepository;
+    private final ParticipantRepository participantRepository;
 
     public EventService(EventRepository eventRepository,
                         EventLocationRepository locationRepository,
                         UserRepository userRepository,
-                        TypeEventRepository typeEventRepository) {
+                        TypeEventRepository typeEventRepository,
+                        ParticipantRepository participantRepository) {
         this.eventRepository = eventRepository;
         this.locationRepository = locationRepository;
         this.userRepository = userRepository;
         this.typeEventRepository = typeEventRepository;
+        this.participantRepository = participantRepository;
     }
 
     // Получение всех событий
@@ -37,41 +44,89 @@ public class EventService {
         return eventRepository.findAll();
     }
 
+    // Получение активных событий
+    public List<Event> getActiveEvents() {
+        return eventRepository.findActiveEvents(LocalDateTime.now());
+    }
+
+    // Мероприятия созданные пользователем
+    public List<Event> getEventsCreatedByUser(String userCode) {
+        // Проверка существования пользователя
+        User user = userRepository.findById(userCode)
+                .orElseThrow(() -> new ResponseStatusException(
+                        HttpStatus.NOT_FOUND, "User not found"));
+
+        return eventRepository.findByCreator(user);
+    }
+
+    public List<Event> getVisitedEventsByUser(String userCode) {
+        // Проверка существования пользователя
+        userRepository.findById(userCode)
+                .orElseThrow(() -> new ResponseStatusException(
+                        HttpStatus.NOT_FOUND, "User not found"));
+
+        return eventRepository.findVisitedEventsByUser(userCode, LocalDateTime.now());
+    }
+
     // Получение событий по ID
     public Event getEventById(String eventCode) {
         return eventRepository.findById(eventCode)
-                .orElseThrow(() -> new RuntimeException("Event not found"));
+                .orElseThrow(() -> new ResponseStatusException(
+                        HttpStatus.NOT_FOUND, "Event not found"));
     }
 
     // Создание события через процедуру
-    public void createEvent(String typeCode,
+    public String createEvent(String typeCode,
                              String nameEvent,
                              String locationCode,
                              String description,
+                             Integer durationMinutes,
                              Integer minimumAge,
                              String creatorCode) {
 
-        TypeEvent type = typeEventRepository.findById(typeCode)
-                .orElseThrow(() -> new RuntimeException("Type not found"));
+        // Проверка существования типа события
+        typeEventRepository.findById(typeCode)
+                .orElseThrow(() -> new ResponseStatusException(
+                        HttpStatus.NOT_FOUND, "Type not found"));
 
+        // Проверка существования локации
         if (!locationRepository.existsById(locationCode)) {
-            throw new RuntimeException("Location not found");
+            throw new ResponseStatusException(
+                    HttpStatus.NOT_FOUND, "Location not found");
         }
 
+        // Проверка существования создателя события
         User creator = userRepository.findById(creatorCode)
-                .orElseThrow(() -> new RuntimeException("Creator not found"));
+                .orElseThrow(() -> new ResponseStatusException(
+                        HttpStatus.NOT_FOUND, "Creator not found"));
 
-        if (minimumAge != null && minimumAge < 0) {
-            throw new RuntimeException("Minimum age must be >= 0");
+
+        // Проверка длительности события
+        if (durationMinutes != null && durationMinutes < 0) {
+            throw new ResponseStatusException(
+                    HttpStatus.BAD_REQUEST, "Duration must be >= 0");
         }
 
-        eventRepository.addEvent(
-                typeCode,
-                nameEvent,
-                locationCode,
-                description,
-                minimumAge,
-                creatorCode);
+        // Проверка минимального возраста
+        if (minimumAge != null && minimumAge < 0) {
+            throw new ResponseStatusException(
+                    HttpStatus.BAD_REQUEST, "Minimum age must be >= 0");
+        }
+
+        // Вызов процедуры
+        try {
+            return eventRepository.addEvent(
+                    typeCode,
+                    nameEvent,
+                    locationCode,
+                    description,
+                    durationMinutes,
+                    minimumAge,
+                    creatorCode);
+        } catch (Exception ex) {
+            throw new ResponseStatusException(HttpStatus.INTERNAL_SERVER_ERROR, "Failed to create event", ex);
+        }
+
     }
 
     // Обновление события
@@ -79,42 +134,60 @@ public class EventService {
                              String nameEvent,
                              String locationCode,
                              String description,
+                             Integer durationMinutes,
                              Integer minimumAge) {
 
+        // Получение события по идентификатору
         Event event = getEventById(eventCode);
 
+        // Обновление названия события
         if (nameEvent != null) {
             event.setNameEvent(nameEvent);
         }
 
+        // Обновление локации события
         if (locationCode != null) {
             event.setLocation(getLocation(locationCode));
         }
+
+        // Обновление описания события
         if (description != null) {
             event.setDescription(description);
         }
 
+        // Проверка и обновление минимального возраста
         if (minimumAge != null) {
+            if (minimumAge < 0) {
+                throw new ResponseStatusException(
+                        HttpStatus.BAD_REQUEST, "Cost must be >= 0");
+            }
             event.setMinimumAge(minimumAge);
         }
 
-        return eventRepository.save(event);
+        // Проверка и обновление длительности события
+        if (durationMinutes != null) {
+            if (durationMinutes < 0) {
+                throw new ResponseStatusException(
+                        HttpStatus.BAD_REQUEST, "Duration must be >= 0");
+            }
+            event.setDurationMinutes(durationMinutes);
+        }
+
+        try {
+            return eventRepository.save(event);
+        } catch (Exception ex) {
+            throw new ResponseStatusException(HttpStatus.INTERNAL_SERVER_ERROR, "Failed to update event", ex);
+        }
     }
 
     // Удаление события
     public void deleteEvent(String eventCode) {
+        // Проверка существования события
         if (!eventRepository.existsById(eventCode)) {
-            throw new RuntimeException("Event not found");
+            throw new ResponseStatusException(
+                    HttpStatus.NOT_FOUND, "Event not found");
         }
         eventRepository.deleteById(eventCode);
-    }
-
-    // Получить события пользователя
-    public List<Event> getEventsByCreator(String userCode) {
-        User user = userRepository.findById(userCode)
-                .orElseThrow(() -> new RuntimeException("User not found"));
-
-        return eventRepository.findByCreator(user);
     }
 
     // Поиск по названию
@@ -122,19 +195,62 @@ public class EventService {
         return eventRepository.findByNameEventContainingIgnoreCase(name);
     }
 
-    // Фильтр по типу
-    public List<Event> getByType(String typeCode) {
-        TypeEvent type = typeEventRepository.findById(typeCode)
-                .orElseThrow(() -> new RuntimeException("Type not found"));
+    // Загрузка фотографии пользователя
+    public void uploadEventPhoto(String eventCode, MultipartFile file) {
 
-        return eventRepository.findByType(type);
+        // Проверка наличия файла
+        if (file == null || file.isEmpty()) {
+            throw new ResponseStatusException(
+                    HttpStatus.BAD_REQUEST, "File is empty");
+        }
+
+        // Проверка размера файла
+        if (file.getSize() > MAX_FILE_SIZE) {
+            throw new ResponseStatusException(
+                    HttpStatus.BAD_REQUEST, "File too large. Max allowed size is 2MB");
+        }
+
+        String contentType = file.getContentType();
+
+        // Проверка типа файла
+        if (contentType == null || !contentType.startsWith("image/")) {
+            throw new ResponseStatusException(
+                    HttpStatus.BAD_REQUEST, "Only image files are allowed");
+        }
+
+        // Получение события и сохранение изображения
+        try {
+            Event event = getEventById(eventCode);
+            byte[] imageBytes = file.getBytes();
+            event.setImage(imageBytes);
+            eventRepository.save(event);
+
+        } catch (Exception e) {
+            throw new ResponseStatusException(
+                    HttpStatus.INTERNAL_SERVER_ERROR, "Failed to upload photo", e);
+        }
     }
 
-    // Вспомогательный метод
+    // Удаление фотографии пользователя
+    public void deleteEventPhoto(String eventCode) {
+        Event event = getEventById(eventCode);
 
+        // Проверка наличия фотографии
+        if (event.getImage() == null || event.getImage().length == 0) {
+            throw new ResponseStatusException(
+                    HttpStatus.BAD_REQUEST, "Avatar already empty");
+        }
+
+        // Удаление фото
+        event.setImage(null);
+        eventRepository.save(event);
+    }
+
+    // Получение локации по идентификатору
     private EventLocation getLocation(String locationCode) {
         return locationRepository.findById(locationCode)
-                .orElseThrow(() -> new RuntimeException("Location not found"));
+                .orElseThrow(() -> new ResponseStatusException(
+                        HttpStatus.NOT_FOUND, "Location not found"));
     }
 
 }

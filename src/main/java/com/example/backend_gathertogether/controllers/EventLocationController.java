@@ -1,6 +1,5 @@
 package com.example.backend_gathertogether.controllers;
 
-import com.example.backend_gathertogether.dto.LocationRatingStats;
 import com.example.backend_gathertogether.models.EventLocation;
 import com.example.backend_gathertogether.services.EventLocationService;
 import io.swagger.v3.oas.annotations.tags.Tag;
@@ -28,7 +27,7 @@ public class EventLocationController {
             description = "Возвращает список всех мест проведения мероприятий"
     )
     @GetMapping
-    public ResponseEntity<List<EventLocation>> getAllLocations() {
+    public ResponseEntity<List<EventLocation>> getAllLocations() { //x2
         return ResponseEntity.ok(locationService.getAllLocations());
     }
 
@@ -50,18 +49,22 @@ public class EventLocationController {
     @PostMapping
     public ResponseEntity<String> createLocation(
             @RequestParam String name,
+            @RequestParam String type,
             @RequestParam String address,
             @RequestParam(required = false) Double latitude,
             @RequestParam(required = false) Double longitude,
-            @RequestParam(required = false) String description
+            @RequestParam(required = false) String description,
+            @RequestParam(required = false) String url
     ) {
 
         locationService.createLocation(
                 name,
+                type,
                 address,
                 latitude != null ? BigDecimal.valueOf(latitude) : null,
                 longitude != null ? BigDecimal.valueOf(longitude) : null,
-                description != null ? description : null
+                description != null ? description : null,
+                url != null ? url : null
         );
 
         return ResponseEntity.ok("Location created successfully");
@@ -77,22 +80,24 @@ public class EventLocationController {
             @PathVariable String id,
 
             @RequestParam(required = false) String name,
+            @RequestParam(required = false) String type,
             @RequestParam(required = false) String address,
             @RequestParam(required = false) Double latitude,
             @RequestParam(required = false) Double longitude,
-            @RequestParam(required = false) Double rating,
-            @RequestParam(required = false) String description
+            @RequestParam(required = false) String description,
+            @RequestParam(required = false) String url
     ) {
 
         return ResponseEntity.ok(
                 locationService.updateLocation(
                         id,
                         name,
+                        type,
                         address,
                         latitude != null ? BigDecimal.valueOf(latitude) : null,
                         longitude != null ? BigDecimal.valueOf(longitude) : null,
-                        rating != null ? BigDecimal.valueOf(rating) : null,
-                        description != null ? description : null
+                        description != null ? description : null,
+                        url != null ? url : null
                 )
         );
     }
@@ -128,25 +133,5 @@ public class EventLocationController {
     @GetMapping("/search/name")
     public ResponseEntity<List<EventLocation>> searchByName(@RequestParam String name) {
         return ResponseEntity.ok(locationService.searchByName(name));
-    }
-
-    // Топ по рейтингу
-    @Operation(
-            summary = "Получить топ локаций",
-            description = "Возвращает список локаций с рейтингом выше или равным заданному"
-    )
-    @GetMapping("/top")
-    public ResponseEntity<List<EventLocation>> getTopLocations(@RequestParam BigDecimal rating) {
-        return ResponseEntity.ok(locationService.getTopLocations(rating));
-    }
-
-    // Получение статистики рейтинга локации
-    @Operation(
-            summary = "Получение рейтинга локации",
-            description = "Возвращает статистику по отзывам мероприятий на локации: средний рейтинг, общее количество отзывов и распределение оценок"
-    )
-    @GetMapping("/{locationCode}/rating-stats")
-    public LocationRatingStats getStats(@PathVariable String locationCode) {
-        return locationService.getLocationRatingStats(locationCode);
     }
 }

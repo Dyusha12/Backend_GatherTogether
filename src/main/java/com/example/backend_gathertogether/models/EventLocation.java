@@ -14,11 +14,12 @@ public class EventLocation {
     @Column(name = "Name_location")
     private String nameLocation;
 
+    @ManyToOne
+    @JoinColumn(name = "Type_code_location")
+    private TypeLocation typeLocation;
+
     @Column(name = "Address")
     private String address;
-
-    @Column(name = "Rating")
-    private BigDecimal rating;
 
     @Column(name = "Latitude")
     private BigDecimal latitude;
@@ -29,6 +30,10 @@ public class EventLocation {
     @Column(name = "Description")
     private String description;
 
+    @Column(name = "Image_url")
+    private String imageUrl;
+
+    // Геттеры и сеттеры
     public String getLocationCode() {
         return locationCode;
     }
@@ -45,20 +50,20 @@ public class EventLocation {
         this.nameLocation = nameLocation;
     }
 
+    public TypeLocation getTypeLocation() {
+        return typeLocation;
+    }
+
+    public void setTypeLocation(TypeLocation typeLocation) {
+        this.typeLocation = typeLocation;
+    }
+
     public String getAddress() {
         return address;
     }
 
     public void setAddress(String address) {
         this.address = address;
-    }
-
-    public BigDecimal getRating() {
-        return rating;
-    }
-
-    public void setRating(BigDecimal rating) {
-        this.rating = rating;
     }
 
     public BigDecimal getLatitude() {
@@ -83,5 +88,13 @@ public class EventLocation {
 
     public void setDescription(String description) {
         this.description = description;
+    }
+
+    public String getImageUrl() {
+        return imageUrl;
+    }
+
+    public void setImageUrl(String imageUrl) {
+        this.imageUrl = imageUrl;
     }
 }

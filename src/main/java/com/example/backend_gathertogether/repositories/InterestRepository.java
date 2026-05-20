@@ -14,8 +14,10 @@ import java.util.Optional;
 @Repository
 public interface InterestRepository extends JpaRepository<Interest, String> {
 
+    // Поиск интереса по названию
     Optional<Interest> findByName(String name);
 
+    // Создание интереса через хранимую процедуру
     @Modifying
     @Transactional
     @Query(value = "CALL add_interest(:name)", nativeQuery = true)

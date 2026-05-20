@@ -12,18 +12,16 @@ import java.util.Optional;
 @Repository
 public interface UserRepository extends JpaRepository<User, String> {
 
+    // Поиск пользователя по email
     Optional<User> findByMail(String mail);
 
-    Optional<User> findByPhoneNumber(String phoneNumber);
-
+    // Проверка существования пользователя по email
     boolean existsByMail(String mail);
 
-    boolean existsByPhoneNumber(String phoneNumber);
-
-    @Query(value = "SELECT add_user(:email, :phone, :password, :lastname, :firstname, :birthdate)", nativeQuery = true)
+    // Создание пользователя через хранимую функцию БД
+    @Query(value = "SELECT add_user(:email, :password, :lastname, :firstname, :birthdate)", nativeQuery = true)
     String addUser(
             @Param("email") String email,
-            @Param("phone") String phone,
             @Param("password") String password,
             @Param("lastname") String lastname,
             @Param("firstname") String firstname,

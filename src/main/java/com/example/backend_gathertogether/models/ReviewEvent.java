@@ -23,7 +23,6 @@ public class ReviewEvent {
 
     @ManyToOne
     @JoinColumn(name = "Event_Code")
-    @JsonIgnore
     private Event event;
 
     @Column(name = "Rating")
@@ -35,6 +34,7 @@ public class ReviewEvent {
     @Column(name = "Date_creation")
     private LocalDateTime dateCreation;
 
+    // Геттеры и сеттеры
     public String getReviewCodeEvent() {
         return reviewCodeEvent;
     }

@@ -14,10 +14,13 @@ import java.util.Optional;
 @Repository
 public interface ReviewTypeRepository extends JpaRepository<ReviewType, String> {
 
+    // Получение всех типов отзывов, отсортированных по имени
     List<ReviewType> findAllByOrderByNameAsc();
 
+    // Поиск типа отзыва по названию
     Optional<ReviewType> findByName(String name);
 
+    // Создание типа отзыва через хранимую процедуру
     @Modifying
     @Transactional
     @Query(value = "CALL add_type_review(:name)", nativeQuery = true)

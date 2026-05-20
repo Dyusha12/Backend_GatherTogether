@@ -38,14 +38,14 @@ public class ReviewEventController {
             description = "Создаёт новый отзыв через процедуру в БД"
     )
     @PostMapping
-    public ResponseEntity<String> createReviewEvent(
+    public ResponseEntity<ReviewEvent> createReviewEvent( //x2
             @RequestParam String typeCode,
             @RequestParam String userCode,
             @RequestParam String eventCode,
             @RequestParam Integer rating,
             @RequestParam(required = false) String comment
     ) {
-        reviewEventService.createReviewEvent(
+        ReviewEvent reviewEvent = reviewEventService.createReviewEvent(
                 typeCode,
                 userCode,
                 eventCode,
@@ -53,7 +53,7 @@ public class ReviewEventController {
                 comment
         );
 
-        return ResponseEntity.ok("Review created successfully");
+        return ResponseEntity.ok(reviewEvent);
     }
 
     // Обновление отзывов
@@ -62,7 +62,7 @@ public class ReviewEventController {
             description = "Редактирование рейтинга и комментария отзыва"
     )
     @PutMapping("/{id}")
-    public ResponseEntity<ReviewEvent> updateReview(
+    public ResponseEntity<ReviewEvent> updateReview( //x1
             @PathVariable String id,
             @RequestParam(required = false) Integer rating,
             @RequestParam(required = false) String comment
@@ -79,7 +79,7 @@ public class ReviewEventController {
             description = "Удаляет отзыв по его ID"
     )
     @DeleteMapping("/{id}")
-    public ResponseEntity<String> deleteReview(@PathVariable String id) {
+    public ResponseEntity<String> deleteReview(@PathVariable String id) { //x1
         reviewEventService.deleteReviewEvent(id);
         return ResponseEntity.ok("Review deleted successfully");
     }
@@ -90,7 +90,7 @@ public class ReviewEventController {
             description = "Возвращает все отзывы на мероприятии, оставленные пользователем"
     )
     @GetMapping("/user/{userCode}")
-    public List<ReviewEvent> getReviewsByUser(@PathVariable String userCode) {
+    public List<ReviewEvent> getReviewsByUser(@PathVariable String userCode) { //x1
         return reviewEventService.getReviewsByUser(userCode);
     }
 
@@ -100,7 +100,7 @@ public class ReviewEventController {
             description = "Возвращает все отзывы для конкретного мероприятия"
     )
     @GetMapping("/event/{eventCode}")
-    public List<ReviewEvent> getReviewsByEvent(@PathVariable String eventCode) {
+    public List<ReviewEvent> getReviewsByEvent(@PathVariable String eventCode) { //x1
         return reviewEventService.getReviewsByEvent(eventCode);
     }
 
@@ -122,7 +122,7 @@ public class ReviewEventController {
             description = "Возвращает среднюю оценку всех отзывов и отображает количество отзывов"
     )
     @GetMapping("/event/{eventCode}/stats")
-    public ResponseEntity<EventReviewStats> getStats(
+    public ResponseEntity<EventReviewStats> getStats( //x2
             @PathVariable String eventCode
     ) {
         Event event = reviewEventService.getEventById(eventCode);

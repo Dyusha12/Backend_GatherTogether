@@ -39,7 +39,7 @@ public class EventSessionController {
             description = "Возвращает сессию по её уникальному коду"
     )
     @GetMapping("/{id}")
-    public ResponseEntity<EventSession> getSessionById(@PathVariable String id) {
+    public ResponseEntity<EventSession> getSessionById(@PathVariable String id) { //x1
         return ResponseEntity.ok(sessionService.getSessionById(id));
     }
 
@@ -50,17 +50,7 @@ public class EventSessionController {
     )
     @GetMapping("/event/{eventCode}")
     public ResponseEntity<List<EventSession>> getSessionsByEvent(@PathVariable String eventCode) {
-        return ResponseEntity.ok(sessionService.getSessionsByEvent(eventCode));
-    }
-
-    // Будущие сессии
-    @Operation(
-            summary = "Будущие сессии",
-            description = "Возвращает все сессии, которые ещё не начались"
-    )
-    @GetMapping("/upcoming")
-    public ResponseEntity<List<EventSession>> getUpcomingSessions() {
-        return ResponseEntity.ok(sessionService.getUpcomingSessions());
+        return ResponseEntity.ok(sessionService.getSessionsByEvent(eventCode)); //x4
     }
 
     // Создание сессии
@@ -69,23 +59,23 @@ public class EventSessionController {
             description = "Создаёт новую сессию мероприятия через процедуру в БД"
     )
     @PostMapping
-    public ResponseEntity<String> createSession(
+    public ResponseEntity<String> createSession( //x1
             @RequestParam String eventCode,
             @RequestParam String dateEvent,
             @RequestParam Integer numberPeople,
-            @RequestParam(required = false) String status,
-            @RequestParam(required = false) Double cost
+            @RequestParam(required = false) Double cost,
+            @RequestParam(required = false) Integer ticketsTotal
     ) {
 
-        sessionService.createSession(
+        String session = sessionService.createSession(
                 eventCode,
                 LocalDateTime.parse(dateEvent, DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss")),
                 numberPeople,
-                status,
+                ticketsTotal,
                 cost != null ? BigDecimal.valueOf(cost) : null
         );
 
-        return ResponseEntity.ok("Session created successfully");
+        return ResponseEntity.ok(session);
     }
 
     // Обновление сессии
@@ -98,7 +88,9 @@ public class EventSessionController {
             @PathVariable String id,
             @RequestParam(required = false) String eventCode,
             @RequestParam(required = false) String dateEvent,
-            @RequestParam(required = false) String status
+            @RequestParam(required = false) Integer numberPeople,
+            @RequestParam(required = false) Integer ticketsTotal,
+            @RequestParam(required = false) BigDecimal cost
     ) {
 
         return ResponseEntity.ok(
@@ -106,7 +98,9 @@ public class EventSessionController {
                         id,
                         eventCode,
                         dateEvent != null ? LocalDateTime.parse(dateEvent, DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss")) : null,
-                        status
+                        numberPeople,
+                        ticketsTotal,
+                        cost
                 )
         );
     }
@@ -122,5 +116,25 @@ public class EventSessionController {
         sessionService.deleteSession(id);
 
         return ResponseEntity.ok("Session deleted successfully");
+    }
+
+    // Будущие сессии
+    @Operation(
+            summary = "Будущие сессии",
+            description = "Возвращает все сессии, которые ещё не начались"
+    )
+    @GetMapping("/upcoming")
+    public ResponseEntity<List<EventSession>> getUpcomingAndCurrentSessions() {
+        return ResponseEntity.ok(sessionService.getUpcomingAndCurrentSessions());
+    }
+
+    // Будущие сессии события
+    @Operation(
+            summary = "Будущие сессии события",
+            description = "Возвращает будущие сессии конкретного мероприятия"
+    )
+    @GetMapping("/event/{eventCode}/upcoming")
+    public ResponseEntity<List<EventSession>> getUpcomingAndCurrentByEvent(@PathVariable String eventCode) { //x3
+        return ResponseEntity.ok(sessionService.getUpcomingAndCurrentSessionsByEvent(eventCode));
     }
 }

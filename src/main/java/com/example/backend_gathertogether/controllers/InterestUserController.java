@@ -28,7 +28,7 @@ public class InterestUserController {
             description = "Связывает пользователя с интересом"
     )
     @PostMapping
-    public ResponseEntity<InterestUser> addInterestToUser(
+    public ResponseEntity<InterestUser> addInterestToUser( //x2
             @RequestParam String userCode,
             @RequestParam String interestCode) {
 
@@ -43,7 +43,7 @@ public class InterestUserController {
             description = "Удаляет связь между пользователем и интересом"
     )
     @DeleteMapping
-    public ResponseEntity<String> removeInterestFromUser(
+    public ResponseEntity<String> removeInterestFromUser( //x1
             @RequestParam String userCode,
             @RequestParam String interestCode) {
 
@@ -57,7 +57,7 @@ public class InterestUserController {
             description = "Возвращает список интересов пользователя"
     )
     @GetMapping("/user/{userCode}")
-    public List<Interest> getUserInterests(@PathVariable String userCode) {
+    public List<Interest> getUserInterests(@PathVariable String userCode) { //x2
         return interestUserService.getUserInterests(userCode);
     }
 

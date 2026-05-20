@@ -12,33 +12,38 @@ import org.springframework.stereotype.Repository;
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.util.List;
+import java.util.Optional;
 
 @Repository
 public interface EventSessionRepository extends JpaRepository<EventSession, String> {
 
-    // Все сессии конкретного события
-    List<EventSession> findByEvent(Event event);
-
     // Все сессии по коду события
     List<EventSession> findByEvent_EventCode(String eventCode);
 
-    // Будущие сессии
-    List<EventSession> findByDateEventAfter(LocalDateTime date);
+    // Получение первой (самой ранней) сессии события
+    Optional<EventSession> findFirstByEvent_EventCodeOrderByDateEventAsc(String eventCode);
 
-    // Сессии в диапазоне дат
-    List<EventSession> findByDateEventBetween(LocalDateTime start, LocalDateTime end);
-
-    // Сессии по статусу
-    List<EventSession> findByStatus(String status);
-
-    @Modifying
+    // Создание сессии через хранимую процедуру
     @Transactional
-    @Query(value = "CALL add_event_session(:event, :date, :people, :status, :price)", nativeQuery = true)
-    void addSession(
+    @Query(value = "SELECT add_event_session(:event, :date, :people, :price, :ticketsTotal)", nativeQuery = true)
+    String addSession(
             @Param("event") String eventCode,
             @Param("date") LocalDateTime date,
             @Param("people") Integer people,
-            @Param("status") String status,
-            @Param("price") BigDecimal price
+            @Param("price") BigDecimal price,
+            @Param("ticketsTotal") Integer ticketsTotal
     );
+
+    // Получение всех текущих и будущих сессий
+    @Query("SELECT s FROM EventSession s WHERE s.dateEvent >= :now ORDER BY s.dateEvent ASC")
+    List<EventSession> findAllUpcomingAndCurrent(@Param("now") LocalDateTime now);
+
+    // Получение текущих и будущих сессий конкретного события
+    @Query("SELECT s FROM EventSession s " +
+            "WHERE s.event.eventCode = :eventCode " +
+            "AND s.dateEvent >= :now " +
+            "ORDER BY s.dateEvent ASC")
+    List<EventSession> findUpcomingAndCurrentByEvent(
+            @Param("eventCode") String eventCode,
+            @Param("now") LocalDateTime now);
 }

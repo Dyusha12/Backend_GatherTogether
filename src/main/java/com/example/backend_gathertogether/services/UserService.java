@@ -2,9 +2,12 @@ package com.example.backend_gathertogether.services;
 
 import com.example.backend_gathertogether.models.User;
 import com.example.backend_gathertogether.repositories.UserRepository;
+import org.springframework.dao.DataAccessException;
+import org.springframework.http.HttpStatus;
 import org.springframework.security.crypto.bcrypt.BCrypt;
 import org.springframework.stereotype.Service;
 import org.springframework.web.multipart.MultipartFile;
+import org.springframework.web.server.ResponseStatusException;
 
 import java.time.LocalDate;
 import java.util.Arrays;
@@ -12,9 +15,9 @@ import java.util.List;
 
 @Service
 public class UserService {
-
-    private final UserRepository userRepository;
+    // Максимальный размер загружаемого файла
     private static final long MAX_FILE_SIZE = 2 * 1024 * 1024;
+    private final UserRepository userRepository;
 
     public UserService(UserRepository userRepository) {
         this.userRepository = userRepository;
@@ -28,18 +31,22 @@ public class UserService {
     // Получить пользователя по ID
     public User getUserById(String userCode) {
         return userRepository.findById(userCode)
-                .orElseThrow(() -> new RuntimeException("User not found"));
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "User not found"));
     }
 
     // Получить пользователя по email
     public User getUserByEmail(String mail) {
         return userRepository.findByMail(mail)
-                .orElseThrow(() -> new RuntimeException("User not found"));
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "User not found"));
+    }
+
+    // Проверка существования email
+    public boolean emailExists(String email) {
+        return userRepository.existsByMail(email);
     }
 
     // Создание пользователя через функцию БД
     public User createUser(String email,
-                           String phone,
                            String password,
                            String lastName,
                            String firstName,
@@ -47,31 +54,27 @@ public class UserService {
 
         // Предварительная проверка на существование почты
         if (userRepository.existsByMail(email)) {
-            throw new RuntimeException("User with this email already exists");
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "User with this email already exists");
         }
-
-        /**
-        // Предварительная проверка на существование телефона
-        if (phone != null && userRepository.findByPhoneNumber(phone).isPresent()) {
-            throw new RuntimeException("User with this phone already exists");
-        }
-        **/
 
         // Хэширование пароля
         String hashedPassword = hashPassword(password);
 
-        // Вызов функции БД
-        String newUserId = userRepository.addUser(
-                email,
-                phone,
-                hashedPassword,
-                lastName,
-                firstName,
-                birthDate
-        );
+        try {
+            // Вызов функции БД
+            String newUserId = userRepository.addUser(
+                    email,
+                    hashedPassword,
+                    lastName,
+                    firstName,
+                    birthDate
+            );
 
-        // Возвращение созданного пользователя
-        return getUserById(newUserId);
+            // Возвращение созданного пользователя
+            return getUserById(newUserId);
+        } catch (Exception ex) {
+            throw new ResponseStatusException(HttpStatus.INTERNAL_SERVER_ERROR, "Failed to create user", ex);
+        }
     }
 
     // Проверка пароля перед входом
@@ -93,64 +96,52 @@ public class UserService {
     public User updateUser(String userCode,
                            String name,
                            String surname,
-                           String phone,
                            String password,
                            String email) {
 
+        // Получение пользователя
         User user = getUserById(userCode);
 
+        // Обновление имени
         if (name != null) {
             user.setName(name);
         }
 
+        // Обновление фамилии
         if (surname != null) {
             user.setSurname(surname);
         }
 
-        if (userRepository.existsByPhoneNumber(phone)) {
-            throw new RuntimeException("User with this phone already exists");
+        // Проверка email на уникальность
+        if (email != null && userRepository.existsByMail(email)) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "User with this email already exists");
         }
 
-        if (phone != null) {
-            user.setPhoneNumber(phone);
-        }
-
-        if (userRepository.existsByMail(email)) {
-            throw new RuntimeException("User with this email already exists");
-        }
-
+        // Обновление email
         if (email != null) {
             user.setMail(email);
         }
 
+        // Обновление пароля
         if (password != null && !password.isBlank()) {
             String hashedPassword = hashPassword(password);
             user.setPassword(hashedPassword);
         }
 
-        return userRepository.save(user);
+        try {
+            return userRepository.save(user);
+        } catch (Exception ex) {
+            throw new ResponseStatusException(HttpStatus.INTERNAL_SERVER_ERROR, "Failed to update user", ex);
+        }
     }
 
     // Удаление пользователя
     public void deleteUser(String userCode) {
+        // Проверка существования пользователя
         if (!userRepository.existsById(userCode)) {
-            throw new RuntimeException("User not found");
+            throw new ResponseStatusException(HttpStatus.NOT_FOUND, "User not found");
         }
         userRepository.deleteById(userCode);
-    }
-
-    // Деактивация пользователя
-    public void deactivateUser(String userCode) {
-        User user = getUserById(userCode);
-        user.setActive(false);
-        userRepository.save(user);
-    }
-
-    // Активация пользователя
-    public void activateUser(String userCode) {
-        User user = getUserById(userCode);
-        user.setActive(true);
-        userRepository.save(user);
     }
 
     // Функция для безопасного хэширования пароля
@@ -160,29 +151,32 @@ public class UserService {
 
     // Загрузка фотографии пользователя
     public void uploadUserPhoto(String userId, MultipartFile file) {
-
-        if (file.isEmpty()) {
-            throw new RuntimeException("File is empty");
+        // Проверка наличия файла
+        if (file == null || file.isEmpty()) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "File is empty");
         }
 
+        // Проверка размера файла
         if (file.getSize() > MAX_FILE_SIZE) {
-            throw new RuntimeException("File too large. Max allowed size is 2MB");
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "File too large. Max allowed size is 2MB");
         }
 
         String contentType = file.getContentType();
 
+        // Проверка типа файла
         if (contentType == null || !contentType.startsWith("image/")) {
-            throw new RuntimeException("Only image files are allowed");
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Only image files are allowed");
         }
 
         try {
             User user = getUserById(userId);
+
+            // Сохранение изображения
             byte[] imageBytes = file.getBytes();
             user.setAvatar(imageBytes);
             userRepository.save(user);
-
         } catch (Exception e) {
-            throw new RuntimeException("Failed to upload photo", e);
+            throw new ResponseStatusException(HttpStatus.INTERNAL_SERVER_ERROR, "Failed to upload photo");
         }
     }
 
@@ -190,9 +184,9 @@ public class UserService {
     public void deleteUserPhoto(String userId) {
         User user = getUserById(userId);
 
-        // Если аватар уже пустой, то ничего не происходит
+        // Проверка наличия аватара
         if (user.getAvatar() == null || user.getAvatar().length == 0) {
-            throw new RuntimeException("Avatar already empty");
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Avatar already empty");
         }
 
         // Удаление фото

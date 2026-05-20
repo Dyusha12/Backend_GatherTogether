@@ -14,25 +14,30 @@ public class JwtService {
     // Секретный ключ
     private final Key key;
 
-    // Время жизни токена
-    private final long expiration;
-
     // Конструктор, в который автоматически подставляются значения из properties
-    public JwtService(
-            @Value("${jwt.secret}") String secret,
-            @Value("${jwt.expiration}") long expiration
-    ) {
+    public JwtService(@Value("${jwt.secret}") String secret) {
         // Преобразование строкового секрета в криптографический ключ
         this.key = Keys.hmacShaKeyFor(secret.getBytes());
-        this.expiration = expiration;
     }
 
-    // Генерация токена
-    public String generateToken(String userId) {
+    // Генерация Access токена
+    public String generateAccessToken(String userId) {
         return Jwts.builder()
                 .setSubject(userId) // Установка идентификатора
+                .claim("type", "access")
                 .setIssuedAt(new Date()) // Время создания токена
-                .setExpiration(new Date(System.currentTimeMillis() + expiration)) // Время истечения токена
+                .setExpiration(new Date(System.currentTimeMillis() + 30L * 60 * 1000)) // Время истечения токена
+                .signWith(key, SignatureAlgorithm.HS256) // Подпись токена с помощью секретного ключа и алгоритма HS256
+                .compact(); // Собирание все в строку jwt
+    }
+
+    // Генерация Refresh токена
+    public String generateRefreshToken(String userId) {
+        return Jwts.builder()
+                .setSubject(userId) // Установка идентификатора
+                .claim("type", "refresh")
+                .setIssuedAt(new Date()) // Время создания токена
+                .setExpiration(new Date(System.currentTimeMillis() + 7L * 24 * 60 * 60 * 1000)) // Время истечения токена
                 .signWith(key, SignatureAlgorithm.HS256) // Подпись токена с помощью секретного ключа и алгоритма HS256
                 .compact(); // Собирание все в строку jwt
     }
@@ -40,6 +45,11 @@ public class JwtService {
     // Получение идентификатора пользователя из токена
     public String extractUserId(String token) {
         return getClaims(token).getSubject();
+    }
+
+    // Получение типа токена
+    public String extractType(String token) {
+        return getClaims(token).get("type", String.class);
     }
 
     // Проверка валидности токена

@@ -1,9 +1,6 @@
 package com.example.backend_gathertogether.controllers;
 
-import com.example.backend_gathertogether.models.Event;
-import com.example.backend_gathertogether.models.EventSession;
-import com.example.backend_gathertogether.models.Participant;
-import com.example.backend_gathertogether.models.User;
+import com.example.backend_gathertogether.models.*;
 import com.example.backend_gathertogether.services.ParticipantService;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
@@ -29,7 +26,7 @@ public class ParticipantController {
             description = "Регистрирует пользователя на событие с проверкой мест и возраста"
     )
     @PostMapping("/register")
-    public ResponseEntity<Participant> register(
+    public ResponseEntity<Participant> register( //x3
             @RequestParam String sessionCode,
             @RequestParam String userCode) {
 
@@ -38,18 +35,31 @@ public class ParticipantController {
         );
     }
 
-    // Подтверждение участия
+    // Изменение статуса участия
     @Operation(
-            summary = "Подтвердить участие",
-            description = "Подтверждает участие пользователя в мероприятии"
+            summary = "Изменить статус участия",
+            description = "Устанавливает статус участия пользователя в мероприятии"
     )
-    @PutMapping("/confirm")
-    public ResponseEntity<String> confirm(
+    @PutMapping("/status")
+    public ResponseEntity<String> setStatus( //x2
             @RequestParam String sessionCode,
-            @RequestParam String userCode) {
+            @RequestParam String userCode,
+            @RequestParam ParticipationStatus status) {
 
-        participantService.confirmParticipation(sessionCode, userCode);
-        return ResponseEntity.ok("Participation confirmed");
+        participantService.setParticipationStatus(sessionCode, userCode, status.name());
+        return ResponseEntity.ok("Статус обновлён: " + status);
+    }
+
+    // Получение будущих сеансов пользователя
+    @Operation(
+            summary = "Будущие сеансы пользователя",
+            description = "Возвращает все сеансы, на которые пользователь записан и которые ещё не начались"
+    )
+    @GetMapping("/user/{userCode}/upcoming-sessions")
+    public ResponseEntity<List<EventSession>> getUpcomingSessionsByUser(@PathVariable String userCode) { //x1
+        return ResponseEntity.ok(
+                participantService.getUpcomingSessionsByUser(userCode)
+        );
     }
 
     // Отмена участия
@@ -58,7 +68,7 @@ public class ParticipantController {
             description = "Удаляет пользователя из списка участников мероприятия"
     )
     @DeleteMapping("/cancel")
-    public ResponseEntity<String> cancel(
+    public ResponseEntity<String> cancel( //x2
             @RequestParam String sessionCode,
             @RequestParam String userCode) {
 
@@ -66,7 +76,7 @@ public class ParticipantController {
         return ResponseEntity.ok("Participation cancelled");
     }
 
-    // Отметка "оплачено"
+    // Отметка оплаты
     @Operation(
             summary = "Отметить оплату",
             description = "Отмечает участие пользователя как оплаченное"
@@ -87,12 +97,26 @@ public class ParticipantController {
     )
     @GetMapping("/event-session/{sessionCode}")
     public ResponseEntity<List<User>> getUsersBySession(@PathVariable String sessionCode) {
-        return ResponseEntity.ok(
+        return ResponseEntity.ok( //x2
                 participantService.getUsersBySession(sessionCode)
         );
     }
 
-    // Получение участия пользователя
+    // Получение участников со статусом
+    @Operation(
+            summary = "Участники с статусом",
+            description = "Возвращает участников мероприятия вместе с их статусом"
+    )
+    @GetMapping("/event-session/{sessionCode}/participants")
+    public ResponseEntity<List<Participant>> getParticipantsWithStatus( //x3
+            @PathVariable String sessionCode) {
+
+        return ResponseEntity.ok(
+                participantService.getParticipantsBySessionWithStatus(sessionCode)
+        );
+    }
+
+    // Получение всех событий пользователя
     @Operation(
             summary = "События пользователя",
             description = "Возвращает все участия пользователя в мероприятиях"

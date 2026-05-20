@@ -2,7 +2,10 @@ package com.example.backend_gathertogether.services;
 
 import com.example.backend_gathertogether.models.Interest;
 import com.example.backend_gathertogether.repositories.InterestRepository;
+import org.springframework.dao.DataAccessException;
+import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
+import org.springframework.web.server.ResponseStatusException;
 
 import java.util.List;
 
@@ -23,7 +26,8 @@ public class InterestService {
     // Получение интереса по ID
     public Interest getInterestById(String code) {
         return interestRepository.findById(code)
-                .orElseThrow(() -> new RuntimeException("Interest not found"));
+                .orElseThrow(() -> new ResponseStatusException(
+                        HttpStatus.NOT_FOUND, "Interest not found"));
     }
 
     // Создание интереса через процедуру
@@ -31,27 +35,47 @@ public class InterestService {
 
         // Проверка на уникальность
         if (interestRepository.findByName(name).isPresent()) {
-            throw new RuntimeException("Interest already exists");
+            throw new ResponseStatusException(
+                    HttpStatus.BAD_REQUEST, "Interest already exists");
         }
 
         // Вызов процедуры
-        interestRepository.addInterest(name);
+        try {
+            interestRepository.addInterest(name);
+        } catch (Exception ex) {
+            throw new ResponseStatusException(HttpStatus.INTERNAL_SERVER_ERROR, "Failed to create interest", ex);
+        }
     }
 
     // Обновление интереса
     public Interest updateInterest(String code, Interest updated) {
 
         Interest interest = getInterestById(code);
+        String newName = updated.getName().trim();
 
-        interest.setName(updated.getName());
+        // Проверка на дубликат
+        if (!newName.equals(interest.getName()) &&
+                interestRepository.findByName(newName).isPresent()) {
 
-        return interestRepository.save(interest);
+            throw new ResponseStatusException(
+                    HttpStatus.BAD_REQUEST,
+                    "Interest with this name already exists"
+            );
+        }
+
+        interest.setName(newName);
+        try {
+            return interestRepository.save(interest);
+        } catch (Exception ex) {
+            throw new ResponseStatusException(HttpStatus.INTERNAL_SERVER_ERROR, "Failed to update interest", ex);
+        }
     }
 
     // Удаление интереса
     public void deleteInterest(String code) {
         if (!interestRepository.existsById(code)) {
-            throw new RuntimeException("Interest not found");
+            throw new ResponseStatusException(
+                    HttpStatus.NOT_FOUND, "Interest not found");
         }
         interestRepository.deleteById(code);
     }

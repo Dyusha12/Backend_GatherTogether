@@ -13,14 +13,19 @@ import java.util.List;
 @Repository
 public interface InterestUserRepository extends JpaRepository<InterestUser, InterestUserId> {
 
+    // Получение всех интересов конкретного пользователя
     List<InterestUser> findByUser(User user);
 
+    // Получение всех пользователей по интересу
     List<InterestUser> findByInterest(Interest interest);
 
-    void deleteByUser(User user);
+    // Получение интересов пользователя по его коду
+    List<InterestUser> findByUser_UserCode(String userCode);
 
+    // Удаление связи пользователя и интереса
     @Transactional
     void deleteByUserAndInterest(User user, Interest interest);
 
+    // Проверка существования связи пользователь–интерес
     boolean existsByUserAndInterest(User user, Interest interest);
 }

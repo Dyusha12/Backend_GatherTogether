@@ -3,13 +3,15 @@ package com.example.backend_gathertogether.services;
 import com.example.backend_gathertogether.dto.EventReviewStats;
 import com.example.backend_gathertogether.models.*;
 import com.example.backend_gathertogether.repositories.*;
+import org.springframework.dao.DataAccessException;
+import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
+import org.springframework.web.server.ResponseStatusException;
 
 import java.util.List;
 
 @Service
 public class ReviewEventService {
-
     private final ReviewEventRepository reviewEventRepository;
     private final UserRepository userRepository;
     private final EventRepository eventRepository;
@@ -28,17 +30,17 @@ public class ReviewEventService {
     // Получение отзыва
     public ReviewEvent getReviewById(String reviewCode) {
         return reviewEventRepository.findById(reviewCode)
-                .orElseThrow(() -> new RuntimeException("Review not found"));
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Review not found"));
     }
 
     // Получение локации по ID
     public Event getEventById(String eventCode) {
         return eventRepository.findById(eventCode)
-                .orElseThrow(() -> new RuntimeException("Event not found"));
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Event not found"));
     }
 
     // Создание отзыва на мероприятие через процедуру
-    public void createReviewEvent(String typeCode,
+    public ReviewEvent createReviewEvent(String typeCode,
                                      String userCode,
                                      String eventCode,
                                      Integer rating,
@@ -46,40 +48,41 @@ public class ReviewEventService {
 
         // Проверка на существование типа отзыва
         if (!reviewTypeRepository.existsById(typeCode)) {
-            throw new RuntimeException("Review type not found");
+            throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Review type not found");
         }
 
         // Проверка на существование пользователя
         if (!userRepository.existsById(userCode)) {
-            throw new RuntimeException("User not found");
+            throw new ResponseStatusException(HttpStatus.NOT_FOUND, "User not found");
         }
 
         // Проверка на существование мероприятия
         if (eventCode != null && !eventRepository.existsById(eventCode)) {
-            throw new RuntimeException("Event not found");
+            throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Event not found");
         }
 
         // Валидация рейтинга
         if (rating != null && (rating < 1 || rating > 5)) {
-            throw new RuntimeException("Rating must be between 1 and 5");
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Rating must be between 1 and 5");
         }
 
         // Проверка на существование отзыва от пользователя
-        boolean exists = reviewEventRepository
-                .existsByUser_UserCodeAndEvent_EventCode(userCode, eventCode);
-
-        if (exists) {
-            throw new RuntimeException("User already left a review for this event");
+        if (reviewEventRepository.existsByUser_UserCodeAndEvent_EventCode(userCode, eventCode)) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "User already left a review for this event");
         }
 
-        // Вызов процедуры
-        reviewEventRepository.addReviewEvent(
-                typeCode,
-                userCode,
-                eventCode,
-                rating,
-                comment
-        );
+        try {
+            // Вызов процедуры
+            return reviewEventRepository.addReviewEvent(
+                    typeCode,
+                    userCode,
+                    eventCode,
+                    rating,
+                    comment
+            );
+        } catch (Exception ex) {
+            throw new ResponseStatusException(HttpStatus.INTERNAL_SERVER_ERROR, "Failed to create review event", ex);
+        }
     }
 
     // Обновление отзыва о мероприятии
@@ -87,76 +90,95 @@ public class ReviewEventService {
                                                Integer rating,
                                                String comment) {
 
+        // Получение отзыва по идентификатору
         ReviewEvent review = getReviewById(reviewCode);
 
+        // Проверка и обновление рейтинга
         if (rating != null) {
             if (rating < 1 || rating > 5) {
-                throw new RuntimeException("Rating must be between 1 and 5");
+                throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Rating must be between 1 and 5");
             }
             review.setRating(rating);
         }
 
+        // Проверка и обновление комментария
         if (comment != null) {
             String trimmed = comment.trim();
+
+            // Очистка пустого комментария
             if (trimmed.isBlank()) {
                 review.setComment(null);
             } else {
+
+                // Проверка минимальной длины комментария
                 if (trimmed.length() < 5) {
-                    throw new RuntimeException("Comment must be at least 5 characters");
+                    throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Comment must be at least 5 characters");
                 }
 
                 // Проверка на то, что комментарий состоит не только из символов и цифр
-                boolean onlyDigitsOrSymbols = trimmed.chars()
+                boolean hasLetter = trimmed.chars()
                         .noneMatch(Character::isLetter);
 
-                if (onlyDigitsOrSymbols) {
-                    throw new RuntimeException("Comment must contain letters");
+                if (hasLetter) {
+                    throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Comment must contain letters");
                 }
 
                 review.setComment(trimmed);
             }
         }
-        return reviewEventRepository.save(review);
+
+        try {
+            return reviewEventRepository.save(review);
+        } catch (Exception ex) {
+            throw new ResponseStatusException(HttpStatus.INTERNAL_SERVER_ERROR, "Failed to update review event", ex);
+        }
     }
 
     // Удаление отзыва на мероприятие
     public void deleteReviewEvent(String reviewCodeEvent) {
         if (!reviewEventRepository.existsById(reviewCodeEvent)) {
-            throw new RuntimeException("Review not found");
+            throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Review not found");
         }
         reviewEventRepository.deleteById(reviewCodeEvent);
     }
 
     //  Получение отзывов пользователя
     public List<ReviewEvent> getReviewsByUser(String userCode) {
-        User user = userRepository.findById(userCode)
-                .orElseThrow(() -> new RuntimeException("User not found"));
+        userRepository.findById(userCode)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "User not found"));
         return reviewEventRepository.findByUser_UserCode(userCode);
     }
 
     // Получение отзывов мероприятия
     public List<ReviewEvent> getReviewsByEvent(String eventCode) {
-        Event event = eventRepository.findById(eventCode)
-                .orElseThrow(() -> new RuntimeException("Event not found"));
+        eventRepository.findById(eventCode)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Event not found"));
         return reviewEventRepository.findByEvent_EventCode(eventCode);
     }
 
-    // Средний рейтинг мероприятия
+    // Получение среднего рейтинга мероприятия
     public Double getAverageRatingForEvent(String eventCode) {
-        Event event = eventRepository.findById(eventCode)
-                .orElseThrow(() -> new RuntimeException("Event not found"));
-        return reviewEventRepository.getAverageRating(eventCode);
+
+        // Проверка существования мероприятия
+        eventRepository.findById(eventCode)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND,"Event not found"));
+        Double avg = reviewEventRepository.getAverageRating(eventCode);
+        return (avg != null) ? avg : 0.0;
     }
 
     // Получение статистики по мероприятию
     public EventReviewStats getEventStats(String eventCode) {
 
+        // Получение среднего рейтинга
         Double avg = reviewEventRepository.getAverageRating(eventCode);
+
+        // Получение количества отзывов
         Long count = reviewEventRepository.getReviewCount(eventCode);
 
         double rating = (avg != null) ? avg : 0.0;
         long reviewCount = (count != null) ? count : 0L;
 
+        // Формирование объекта статистики
         return new EventReviewStats(rating, reviewCount);
     }
 }

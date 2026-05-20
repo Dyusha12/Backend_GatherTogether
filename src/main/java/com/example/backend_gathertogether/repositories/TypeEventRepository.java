@@ -14,10 +14,13 @@ import java.util.Optional;
 @Repository
 public interface TypeEventRepository extends JpaRepository<TypeEvent, String> {
 
+    // Поиск типа события по названию
     Optional<TypeEvent> findByName(String name);
 
+    // Получение всех типов событий, отсортированных по имени
     List<TypeEvent> findAllByOrderByNameAsc();
 
+    // Создание типа события через хранимую процедуру
     @Modifying
     @Transactional
     @Query(value = "CALL add_type_event(:name)", nativeQuery = true)

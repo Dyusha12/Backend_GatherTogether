@@ -24,6 +24,7 @@ public class Participant {
     @Column(name = "Payment")
     private Boolean payment;
 
+    // Геттеры и сеттеры
     public ParticipantId getId() {
         return id;
     }

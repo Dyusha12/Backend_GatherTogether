@@ -1,6 +1,9 @@
 package com.example.backend_gathertogether.repositories;
 
+import com.example.backend_gathertogether.models.Event;
 import com.example.backend_gathertogether.models.EventLocation;
+import com.example.backend_gathertogether.models.TypeEvent;
+import com.example.backend_gathertogether.models.TypeLocation;
 import jakarta.transaction.Transactional;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Modifying;
@@ -15,39 +18,26 @@ import java.util.List;
 @Repository
 public interface EventLocationRepository extends JpaRepository<EventLocation, String> {
 
+    // Поиск локаций по названию
     List<EventLocation> findByNameLocationContainingIgnoreCase(String name);
 
-    List<EventLocation> findByRatingGreaterThanEqual(BigDecimal rating);
-
+    // Поиск локаций по адресу
     List<EventLocation> findByAddressContainingIgnoreCase(String address);
 
+    // Проверка существования локации по имени и адресу
     boolean existsByNameLocationAndAddress(String name, String address);
 
+    // Создание локации через хранимую процедуру
     @Modifying
     @Transactional
-    @Query(value = "CALL add_place(:name, :address, :lat, :lon, :description)", nativeQuery = true)
+    @Query(value = "CALL add_place(:name, :type, :address, :lat, :lon, :description, :url)", nativeQuery = true)
     void addPlace(
             @Param("name") String name,
+            @Param("type")  String type,
             @Param("address") String address,
             @Param("lat") BigDecimal lat,
             @Param("lon") BigDecimal lon,
-            @Param("description") String description
+            @Param("description") String description,
+            @Param("url") String url
     );
-
-    @Query(value = """
-    SELECT
-        el.rating AS avg_rating,
-        COUNT(re.review_code_event) AS total_reviews,
-        COUNT(*) FILTER (WHERE re.rating = 5) AS five,
-        COUNT(*) FILTER (WHERE re.rating = 4) AS four,
-        COUNT(*) FILTER (WHERE re.rating = 3) AS three,
-        COUNT(*) FILTER (WHERE re.rating = 2) AS two,
-        COUNT(*) FILTER (WHERE re.rating = 1) AS one
-    FROM event_location el
-    LEFT JOIN events e ON e.location_code = el.location_code
-    LEFT JOIN reviews_event re ON re.event_code = e.event_code
-    WHERE el.location_code = :locationCode
-    GROUP BY el.rating
-    """, nativeQuery = true)
-    Object getLocationRatingStats(@Param("locationCode") String locationCode);
 }

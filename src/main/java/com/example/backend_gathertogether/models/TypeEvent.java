@@ -12,6 +12,7 @@ public class TypeEvent {
     @Column(name = "Name_event_type")
     private String name;
 
+    // Геттеры и сеттеры
     public String getTypeCode() {
         return typeCode;
     }

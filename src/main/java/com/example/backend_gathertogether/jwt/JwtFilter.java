@@ -43,19 +43,28 @@ public class JwtFilter extends OncePerRequestFilter {
             // Проверка валидности токена
             if (jwtService.isValid(token)) {
 
-                // Извлечение идентификатора пользователя из токена
-                String userId = jwtService.extractUserId(token);
+                String type = jwtService.extractType(token);
 
-                // Создание объекта аутентификации
-                UsernamePasswordAuthenticationToken auth =
-                        new UsernamePasswordAuthenticationToken(
-                                userId,
-                                null,
-                                Collections.emptyList()
-                        );
+                if ("access".equals(type)) {
+                    // Извлечение идентификатора пользователя из токена
+                    String userId = jwtService.extractUserId(token);
 
-                // Сохранение пользователя в Security Context
-                SecurityContextHolder.getContext().setAuthentication(auth);
+                    // Создание объекта аутентификации
+                    UsernamePasswordAuthenticationToken auth =
+                            new UsernamePasswordAuthenticationToken(
+                                    userId,
+                                    null,
+                                    Collections.emptyList()
+                            );
+
+                    // Сохранение пользователя в Security Context
+                    SecurityContextHolder.getContext().setAuthentication(auth);
+                }
+            }
+            else {
+                response.setStatus(HttpServletResponse.SC_UNAUTHORIZED);
+                response.getWriter().write("Invalid token");
+                return;
             }
         }
 

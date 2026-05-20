@@ -21,9 +21,6 @@ public class User {
     @Column(name = "Mail", nullable = false, unique = true)
     private String mail;
 
-    @Column(name = "Phone_number")
-    private String phoneNumber;
-
     @Column(name = "Password", nullable = false)
     private String password;
 
@@ -42,15 +39,13 @@ public class User {
     @Column(name = "Date_creation")
     private LocalDateTime dateCreation;
 
-    @Column(name = "Active")
-    private Boolean active;
-
     @JdbcTypeCode(java.sql.Types.BINARY)
     @Column(name = "Avatar", columnDefinition = "bytea")
     @JsonIgnore
+
     private byte[] avatar;
 
-
+    // Геттеры и сеттеры
     public String getUserCode() {
         return userCode;
     }
@@ -65,14 +60,6 @@ public class User {
 
     public void setMail(String mail) {
         this.mail = mail;
-    }
-
-    public String getPhoneNumber() {
-        return phoneNumber;
-    }
-
-    public void setPhoneNumber(String phoneNumber) {
-        this.phoneNumber = phoneNumber;
     }
 
     public String getPassword() {
@@ -121,14 +108,6 @@ public class User {
 
     public void setDateCreation(LocalDateTime dateCreation) {
         this.dateCreation = dateCreation;
-    }
-
-    public Boolean getActive() {
-        return active;
-    }
-
-    public void setActive(Boolean active) {
-        this.active = active;
     }
 
     public byte[] getAvatar() {

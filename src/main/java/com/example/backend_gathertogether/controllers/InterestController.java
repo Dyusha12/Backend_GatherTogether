@@ -26,7 +26,7 @@ public class InterestController {
             description = "Возвращает список всех интересов"
     )
     @GetMapping
-    public List<Interest> getAllInterests() {
+    public List<Interest> getAllInterests() { //x2
         return interestService.getAllInterests();
     }
 

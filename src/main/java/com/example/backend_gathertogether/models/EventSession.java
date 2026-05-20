@@ -3,6 +3,7 @@ package com.example.backend_gathertogether.models;
 import com.fasterxml.jackson.annotation.JsonIgnore;
 import jakarta.persistence.*;
 
+import java.math.BigDecimal;
 import java.time.LocalDateTime;
 
 @Entity
@@ -24,9 +25,16 @@ public class EventSession {
     @Column(name = "Number_people")
     private Integer numberPeople;
 
-    @Column(name = "Status")
-    private String status;
+    @Column(name = "Cost")
+    private BigDecimal cost;
 
+    @Column(name = "Tickets_total")
+    private Integer ticketsTotal;
+
+    @Column(name = "Tickets_available")
+    private Integer ticketsAvailable;
+
+    // Геттеры и сеттеры
     public String getSessionCode() {
         return sessionCode;
     }
@@ -34,7 +42,6 @@ public class EventSession {
     public void setSessionCode(String sessionCode) {
         this.sessionCode = sessionCode;
     }
-
 
     public Event getEvent() {
         return event;
@@ -64,11 +71,27 @@ public class EventSession {
         this.numberPeople = numberPeople;
     }
 
-    public String getStatus() {
-        return status;
+    public BigDecimal getCost() {
+        return cost;
     }
 
-    public void setStatus(String status) {
-        this.status = status;
+    public void setCost(BigDecimal cost) {
+        this.cost = cost;
+    }
+
+    public Integer getTicketsTotal() {
+        return ticketsTotal;
+    }
+
+    public void setTicketsTotal(Integer ticketsTotal) {
+        this.ticketsTotal = ticketsTotal;
+    }
+
+    public Integer getTicketsAvailable() {
+        return ticketsAvailable;
+    }
+
+    public void setTicketsAvailable(Integer ticketsAvailable) {
+        this.ticketsAvailable = ticketsAvailable;
     }
 }

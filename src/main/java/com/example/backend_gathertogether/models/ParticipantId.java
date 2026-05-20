@@ -28,21 +28,32 @@ public class ParticipantId implements Serializable {
         this.userCode = userCode;
     }
 
+    // Сравнение составного ключа на равенство
     @Override
     public boolean equals(Object o) {
+        // Проверка ссылочного равенства
         if (this == o) return true;
+
+        // Проверка типа объекта
         if (o == null || getClass() != o.getClass()) return false;
 
         ParticipantId that = (ParticipantId) o;
 
+        // Сравнение кода сессии
         if (sessionCode != null ? !sessionCode.equals(that.sessionCode) : that.sessionCode != null)
             return false;
+
+        // Сравнение кода пользователя
         return userCode != null ? userCode.equals(that.userCode) : that.userCode == null;
     }
 
+    // Вычисление хеш-кода составного ключа
     @Override
     public int hashCode() {
+        // Базовое значение на основе sessionCode
         int result = sessionCode != null ? sessionCode.hashCode() : 0;
+
+        // Учет userCode в хешировании
         result = 31 * result + (userCode != null ? userCode.hashCode() : 0);
         return result;
     }

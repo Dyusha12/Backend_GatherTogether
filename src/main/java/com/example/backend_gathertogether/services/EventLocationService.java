@@ -1,10 +1,12 @@
 package com.example.backend_gathertogether.services;
 
-import com.example.backend_gathertogether.dto.LocationRatingStats;
 import com.example.backend_gathertogether.models.EventLocation;
+import com.example.backend_gathertogether.models.TypeLocation;
 import com.example.backend_gathertogether.repositories.EventLocationRepository;
-import com.example.backend_gathertogether.repositories.ReviewEventRepository;
+import com.example.backend_gathertogether.repositories.TypeLocationRepository;
+import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
+import org.springframework.web.server.ResponseStatusException;
 
 import java.math.BigDecimal;
 import java.util.List;
@@ -13,9 +15,11 @@ import java.util.List;
 public class EventLocationService {
 
     private final EventLocationRepository locationRepository;
+    private final TypeLocationRepository typeLocationRepository;
 
-    public EventLocationService(EventLocationRepository locationRepository,  ReviewEventRepository reviewEventRepository) {
+    public EventLocationService(EventLocationRepository locationRepository,  TypeLocationRepository typeLocationRepository) {
         this.locationRepository = locationRepository;
+        this.typeLocationRepository = typeLocationRepository;
     }
 
     // Получение всех локаций
@@ -26,41 +30,67 @@ public class EventLocationService {
     // Получение локации по ID
     public EventLocation getLocationById(String locationCode) {
         return locationRepository.findById(locationCode)
-                .orElseThrow(() -> new RuntimeException("Location not found"));
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Location not found"));
     }
 
     // Создание локации
     public void createLocation(String name,
+                               String type,
                                String address,
                                BigDecimal lat,
                                BigDecimal lon,
-                               String description) {
+                               String description,
+                               String url) {
+
+        // Проверка типа
+        if (!typeLocationRepository.existsById(type)) {
+            throw new ResponseStatusException(
+                    HttpStatus.NOT_FOUND,
+                    "Location type not found"
+            );
+        }
 
         // Проверка на уникальность
         if (locationRepository.existsByNameLocationAndAddress(name, address)) {
-            throw new RuntimeException("Location already exists");
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "Location already exists");
+        }
+
+        // Проверка URL
+        if (url != null && !url.startsWith("http")) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Invalid image URL");
         }
 
         // Валидация координат
         validateCoordinates(lat, lon);
 
         // Вызов процедуры
-        locationRepository.addPlace(name, address, lat, lon,  description);
+        try {
+            locationRepository.addPlace(name, type, address, lat, lon,  description, url);
+        } catch (Exception ex) {
+            throw new ResponseStatusException(HttpStatus.INTERNAL_SERVER_ERROR, "Failed to create location", ex);
+        }
     }
 
     // Обновление данных
     public EventLocation updateLocation(String locationCode,
                                         String name,
+                                        String type,
                                         String address,
                                         BigDecimal latitude,
                                         BigDecimal longitude,
-                                        BigDecimal rating,
-                                        String description) {
+                                        String description,
+                                        String url) {
 
         EventLocation location = getLocationById(locationCode);
 
         if (name != null) {
             location.setNameLocation(name);
+        }
+
+        if (type != null) {
+            TypeLocation locationType = typeLocationRepository.findById(type)
+                    .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Type not found"));
+            location.setTypeLocation(locationType);
         }
 
         if (address != null) {
@@ -75,24 +105,35 @@ public class EventLocationService {
             location.setLongitude(longitude);
         }
 
-        if (rating != null) {
-            location.setRating(rating);
-        }
-
         if (description != null) {
             location.setDescription(description);
+        }
+
+        if (url != null) {
+            if (!url.startsWith("http")) {
+                throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Invalid image URL");
+            }
+            location.setImageUrl(url);
         }
 
         // Валидация координат после обновления
         validateCoordinates(location.getLatitude(), location.getLongitude());
 
-        return locationRepository.save(location);
+        try {
+            return locationRepository.save(location);
+        } catch (Exception ex) {
+            throw new ResponseStatusException(HttpStatus.INTERNAL_SERVER_ERROR, "Failed to update location", ex);
+        }
+
     }
 
     // Удаление локации
     public void deleteLocation(String locationCode) {
+
+        // Проверка существования локации
         if (!locationRepository.existsById(locationCode)) {
-            throw new RuntimeException("Location not found");
+            throw new ResponseStatusException(
+                    HttpStatus.BAD_REQUEST, "Location not found");
         }
         locationRepository.deleteById(locationCode);
     }
@@ -107,45 +148,23 @@ public class EventLocationService {
         return locationRepository.findByNameLocationContainingIgnoreCase(name);
     }
 
-    // Локации с высоким рейтингом
-    public List<EventLocation> getTopLocations(BigDecimal rating) {
-        return locationRepository.findByRatingGreaterThanEqual(rating);
-    }
-
     // Валидация координат
     private void validateCoordinates(BigDecimal lat, BigDecimal lon) {
 
         if (lat != null) {
             if (lat.compareTo(BigDecimal.valueOf(-90)) < 0 ||
                     lat.compareTo(BigDecimal.valueOf(90)) > 0) {
-                throw new RuntimeException("Latitude must be between -90 and 90");
+                throw new ResponseStatusException(
+                        HttpStatus.BAD_REQUEST, "Latitude must be between -90 and 90");
             }
         }
 
         if (lon != null) {
             if (lon.compareTo(BigDecimal.valueOf(-180)) < 0 ||
                     lon.compareTo(BigDecimal.valueOf(180)) > 0) {
-                throw new RuntimeException("Longitude must be between -180 and 180");
+                throw new ResponseStatusException(
+                        HttpStatus.BAD_REQUEST, "Longitude must be between -180 and 180");
             }
         }
-    }
-
-    // Получение статистики рейтинга локации
-    public LocationRatingStats getLocationRatingStats(String locationCode) {
-
-        Object row = locationRepository.getLocationRatingStats(locationCode);
-        Object[] r = (Object[]) row;
-
-        // Преобразование результата в dto
-        return new LocationRatingStats(
-                (BigDecimal) r[0],
-                ((Number) r[1]).longValue(),
-
-                ((Number) r[2]).longValue(),
-                ((Number) r[3]).longValue(),
-                ((Number) r[4]).longValue(),
-                ((Number) r[5]).longValue(),
-                ((Number) r[6]).longValue()
-        );
     }
 }

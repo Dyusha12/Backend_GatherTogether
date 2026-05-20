@@ -18,23 +18,46 @@ import java.util.List;
 @Repository
 public interface EventRepository extends JpaRepository<Event, String> {
 
+    // Получение событий по создателю
     List<Event> findByCreator(User creator);
 
-    List<Event> findByMinimumAgeLessThanEqual(Integer age);
-
-    List<Event> findByType(TypeEvent type);
-
+    // Поиск событий по названию
     List<Event> findByNameEventContainingIgnoreCase(String name);
 
-    @Modifying
+    // Создание события через хранимую функцию БД
     @Transactional
-    @Query(value = "CALL add_event(:typeCode, :nameEvent, :locationCode, :description, :minimumAge, :creatorCode)", nativeQuery = true)
-    void addEvent(
+    @Query(value = "SELECT add_event(:typeCode, :nameEvent, :locationCode, :description, :durationMinutes, :minimumAge, :creatorCode)", nativeQuery = true)
+    String addEvent(
             @Param("typeCode") String typeCode,
             @Param("nameEvent") String nameEvent,
             @Param("locationCode") String locationCode,
             @Param("description") String description,
+            @Param("durationMinutes") Integer durationMinutes,
             @Param("minimumAge") Integer minimumAge,
             @Param("creatorCode") String creatorCode
+    );
+
+    // Получение активных событий
+    @Query(value = """
+        SELECT DISTINCT e.* 
+        FROM Events e
+        INNER JOIN Event_sessions s ON e.Event_code = s.Event_code
+        WHERE s.Date_event >= :now
+        ORDER BY e.Name_event ASC
+        """, nativeQuery = true)
+    List<Event> findActiveEvents(@Param("now") LocalDateTime now);
+
+    // Получение посещённых пользователем событий
+    @Query("""
+        SELECT DISTINCT e
+        FROM Participant p
+        JOIN p.session s
+        JOIN s.event e
+        WHERE p.user.userCode = :userCode
+          AND s.dateEvent <= :now
+        """)
+    List<Event> findVisitedEventsByUser(
+            @Param("userCode") String userCode,
+            @Param("now") LocalDateTime now
     );
 }
