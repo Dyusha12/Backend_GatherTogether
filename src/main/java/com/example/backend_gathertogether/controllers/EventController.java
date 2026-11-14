@@ -1,6 +1,5 @@
 package com.example.backend_gathertogether.controllers;
 
-import com.example.backend_gathertogether.models.User;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
@@ -40,17 +39,17 @@ public class EventController {
             description = "Возвращает мероприятие по его уникальному коду"
     )
     @GetMapping("/{id}")
-    public ResponseEntity<Event> getEventById(@PathVariable String id) { //x5
+    public ResponseEntity<Event> getEventById(@PathVariable String id) {
         return ResponseEntity.ok(eventService.getEventById(id));
     }
 
     // Создание события
     @Operation(
             summary = "Создать мероприятие",
-            description = "Создаёт новое мероприятие через процедуру в БД"
+            description = "Создаёт новое мероприятие"
     )
     @PostMapping
-    public ResponseEntity<String> createEvent( //x1
+    public ResponseEntity<String> createEvent(
             @RequestParam String typeCode,
             @RequestParam String nameEvent,
             @RequestParam String locationCode,
@@ -77,8 +76,8 @@ public class EventController {
             summary = "Обновить мероприятие",
             description = "Частично обновляет данные мероприятия"
     )
-    @PatchMapping("/{id}")
-    public ResponseEntity<Event> updateEvent( //x1
+    @PutMapping("/{id}")
+    public ResponseEntity<Event> updateEvent(
             @PathVariable String id,
             @RequestParam(required = false) String nameEvent,
             @RequestParam(required = false) String locationCode,
@@ -102,10 +101,10 @@ public class EventController {
     // Удаление события
     @Operation(
             summary = "Удалить мероприятие",
-            description = "Удаляет мероприятие по его ID"
+            description = "Удаляет мероприятие по его идентификатору"
     )
     @DeleteMapping("/{id}")
-    public ResponseEntity<Void> deleteEvent(@PathVariable String id) { //x1
+    public ResponseEntity<Void> deleteEvent(@PathVariable String id) {
 
         eventService.deleteEvent(id);
 
@@ -128,7 +127,7 @@ public class EventController {
             description = "Возвращает список актуальных мероприятий"
     )
     @GetMapping("/active")
-    public ResponseEntity<List<Event>> getActiveEvents() { //x3
+    public ResponseEntity<List<Event>> getActiveEvents() {
         return ResponseEntity.ok(eventService.getActiveEvents());
     }
 
@@ -148,7 +147,7 @@ public class EventController {
             description = "Возвращает список мероприятий, в которых пользователь участвовал"
     )
     @GetMapping("/my-visited/{userCode}")
-    public ResponseEntity<List<Event>> getVisitedEvents(@PathVariable String userCode) { //x2
+    public ResponseEntity<List<Event>> getVisitedEvents(@PathVariable String userCode) {
         return ResponseEntity.ok(eventService.getVisitedEventsByUser(userCode));
     }
 
@@ -158,7 +157,7 @@ public class EventController {
             description = "Сохраняет фотографию мероприятия"
     )
     @PostMapping(value = "/{eventCode}/image", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
-    public ResponseEntity<String> uploadPhoto( //x4
+    public ResponseEntity<String> uploadPhoto(
             @PathVariable String eventCode,
             @RequestPart("file") MultipartFile file
     ){

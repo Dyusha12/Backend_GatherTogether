@@ -37,9 +37,27 @@ public class TypeEventService {
             throw new ResponseStatusException(HttpStatus.CONFLICT,"Type already exists");
         }
 
-        // Вызов процедуры
         try {
-            typeEventRepository.addTypeEvent(name);
+            // Получение последнего номера типа
+            int nextId = typeEventRepository.findAll().stream()
+                    .map(TypeEvent::getTypeCode)
+                    .filter(code -> code.startsWith("TPVNT"))
+                    .map(code -> code.substring(5))
+                    .mapToInt(Integer::parseInt)
+                    .max()
+                    .orElse(0) + 1;
+
+            // Формирование нового кода типа
+            String typeCode = "TPVNT" + nextId;
+
+            // Создание нового типа
+            TypeEvent typeEvent = new TypeEvent();
+
+            typeEvent.setTypeCode(typeCode);
+            typeEvent.setName(name);
+
+            // Сохранение типа
+            typeEventRepository.save(typeEvent);
         } catch (Exception ex) {
             throw new ResponseStatusException(HttpStatus.INTERNAL_SERVER_ERROR, "Failed to create type event", ex);
         }

@@ -27,9 +27,9 @@ public class UserPreferenceController {
             description = "Возвращает персональные рекомендации событий для пользователя"
     )
     @GetMapping
-    public ResponseEntity<List<EventRecommendation>> getRecommendations( //x1
+    public ResponseEntity<List<EventRecommendation>> getRecommendations(
             @RequestParam String userCode,
-            @RequestParam(defaultValue = "2") int limit) {
+            @RequestParam(defaultValue = "7") int limit) {
 
         List<EventRecommendation> recommendations =
                 userPreferenceService.getPersonalRecommendations(userCode, limit);
@@ -43,7 +43,7 @@ public class UserPreferenceController {
             description = "Пересчитывает предпочтения пользователя после создания отзыва"
     )
     @PostMapping("/update-preferences")
-    public ResponseEntity<String> updatePreferences(@RequestBody ReviewEvent review) { //x2
+    public ResponseEntity<String> updatePreferences(@RequestBody ReviewEvent review) {
         try {
             userPreferenceService.updateUserPreferencesAfterReview(review);
             return ResponseEntity.ok("Preferences updated successfully");
@@ -58,7 +58,7 @@ public class UserPreferenceController {
             description = "Обновляет предпочтения пользователя при изменении оценки отзыва"
     )
     @PostMapping("/update-preferences/edit")
-    public ResponseEntity<String> updatePreferencesAfterEdit( //x1
+    public ResponseEntity<String> updatePreferencesAfterEdit(
             @RequestParam String reviewCode,
             @RequestParam Integer newRating) {
 
@@ -76,7 +76,7 @@ public class UserPreferenceController {
             description = "Корректирует предпочтения пользователя после удаления отзыва"
     )
     @PostMapping("/update-preferences/delete")
-    public ResponseEntity<String> updatePreferencesAfterDelete( //x1
+    public ResponseEntity<String> updatePreferencesAfterDelete(
             @RequestParam String reviewCode) {
 
         try {

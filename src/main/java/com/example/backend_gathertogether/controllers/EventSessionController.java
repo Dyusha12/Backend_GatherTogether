@@ -39,7 +39,7 @@ public class EventSessionController {
             description = "Возвращает сессию по её уникальному коду"
     )
     @GetMapping("/{id}")
-    public ResponseEntity<EventSession> getSessionById(@PathVariable String id) { //x1
+    public ResponseEntity<EventSession> getSessionById(@PathVariable String id) {
         return ResponseEntity.ok(sessionService.getSessionById(id));
     }
 
@@ -50,16 +50,16 @@ public class EventSessionController {
     )
     @GetMapping("/event/{eventCode}")
     public ResponseEntity<List<EventSession>> getSessionsByEvent(@PathVariable String eventCode) {
-        return ResponseEntity.ok(sessionService.getSessionsByEvent(eventCode)); //x4
+        return ResponseEntity.ok(sessionService.getSessionsByEvent(eventCode));
     }
 
     // Создание сессии
     @Operation(
             summary = "Создать сессию",
-            description = "Создаёт новую сессию мероприятия через процедуру в БД"
+            description = "Создаёт новую сессию мероприятия"
     )
     @PostMapping
-    public ResponseEntity<String> createSession( //x1
+    public ResponseEntity<String> createSession(
             @RequestParam String eventCode,
             @RequestParam String dateEvent,
             @RequestParam Integer numberPeople,
@@ -81,7 +81,7 @@ public class EventSessionController {
     // Обновление сессии
     @Operation(
             summary = "Обновить сессию",
-            description = "Обновляет данные сессии (кроме её кода)"
+            description = "Частично обновляет данные сессии"
     )
     @PutMapping("/{id}")
     public ResponseEntity<EventSession> updateSession(
@@ -108,13 +108,11 @@ public class EventSessionController {
     // Удаление сессии
     @Operation(
             summary = "Удалить сессию",
-            description = "Удаляет сессию по её ID"
+            description = "Удаляет сессию по её идентификатору"
     )
     @DeleteMapping("/{id}")
     public ResponseEntity<String> deleteSession(@PathVariable String id) {
-
         sessionService.deleteSession(id);
-
         return ResponseEntity.ok("Session deleted successfully");
     }
 
@@ -134,7 +132,7 @@ public class EventSessionController {
             description = "Возвращает будущие сессии конкретного мероприятия"
     )
     @GetMapping("/event/{eventCode}/upcoming")
-    public ResponseEntity<List<EventSession>> getUpcomingAndCurrentByEvent(@PathVariable String eventCode) { //x3
+    public ResponseEntity<List<EventSession>> getUpcomingAndCurrentByEvent(@PathVariable String eventCode) {
         return ResponseEntity.ok(sessionService.getUpcomingAndCurrentSessionsByEvent(eventCode));
     }
 }

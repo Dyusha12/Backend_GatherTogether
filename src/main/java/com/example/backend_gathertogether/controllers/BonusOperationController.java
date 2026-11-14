@@ -11,7 +11,7 @@ import java.util.List;
 
 @RestController
 @RequestMapping("/gather-together/bonus-operations")
-@Tag(name = "Bonus Operations", description = "Управление рейтингом")
+@Tag(name = "Bonus Operations", description = "Управление рейтингом активности")
 public class BonusOperationController {
     private final BonusOperationService service;
 
@@ -54,8 +54,8 @@ public class BonusOperationController {
             summary = "Получить операцию по сессии и пользователю",
             description = "Возвращает бонус-операцию для конкретной сессии и пользователя"
     )
-    @GetMapping("/session/{sessionCode}/user/{userCode}") //x1
-    public BonusOperation getBySessionAndUser(@PathVariable String sessionCode,
+    @GetMapping("/session/{sessionCode}/user/{userCode}")
+    public List<BonusOperation> getBySessionAndUser(@PathVariable String sessionCode,
                                               @PathVariable String userCode) {
         return service.getBySessionAndUser(
                 sessionCode,
@@ -66,7 +66,7 @@ public class BonusOperationController {
     // Создание новой операции
     @Operation(
             summary = "Создать бонус-операцию",
-            description = "Создаёт новую бонус-операцию (рейтинг пользователя для сессии)"
+            description = "Создаёт новую бонус-операцию (рейтинг активности пользователя для сессии)"
     )
     @PostMapping
     public void createBonusOperation(

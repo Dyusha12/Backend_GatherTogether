@@ -13,6 +13,7 @@ import org.springframework.web.server.ResponseStatusException;
 
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
+import java.time.ZoneId;
 import java.util.List;
 
 
@@ -84,18 +85,17 @@ public class EventService {
                              Integer minimumAge,
                              String creatorCode) {
 
-        // Проверка существования типа события
-        typeEventRepository.findById(typeCode)
+        // Получение типа события
+        TypeEvent typeEvent = typeEventRepository.findById(typeCode)
                 .orElseThrow(() -> new ResponseStatusException(
                         HttpStatus.NOT_FOUND, "Type not found"));
 
-        // Проверка существования локации
-        if (!locationRepository.existsById(locationCode)) {
-            throw new ResponseStatusException(
-                    HttpStatus.NOT_FOUND, "Location not found");
-        }
+        // Получение локации
+        EventLocation location = locationRepository.findById(locationCode)
+                .orElseThrow(() -> new ResponseStatusException(
+                        HttpStatus.NOT_FOUND, "Location not found"));
 
-        // Проверка существования создателя события
+        // Получение создателя события
         User creator = userRepository.findById(creatorCode)
                 .orElseThrow(() -> new ResponseStatusException(
                         HttpStatus.NOT_FOUND, "Creator not found"));
@@ -113,16 +113,52 @@ public class EventService {
                     HttpStatus.BAD_REQUEST, "Minimum age must be >= 0");
         }
 
-        // Вызов процедуры
         try {
-            return eventRepository.addEvent(
-                    typeCode,
-                    nameEvent,
-                    locationCode,
-                    description,
-                    durationMinutes,
-                    minimumAge,
-                    creatorCode);
+            // Получение последнего номера события
+            int nextNumber = eventRepository.findAll()
+                    .stream()
+                    .map(Event::getEventCode)
+                    .filter(code -> code.startsWith("EVT"))
+                    .map(code -> code.substring(3))
+                    .mapToInt(Integer::parseInt)
+                    .max()
+                    .orElse(0) + 1;
+
+            // Формирование нового кода события
+            String newEventCode = "EVT" + nextNumber;
+
+            // Определение рейтинга активности
+            int activityPoints;
+
+            if ("TPVNT1".equals(typeCode)) {
+                activityPoints = 100;
+            }
+            else if ("TPVNT2".equals(typeCode)) {
+                activityPoints = 50;
+            }
+            else {
+                activityPoints = 0;
+            }
+
+            // Создание нового события
+            Event event = new Event();
+
+            event.setEventCode(newEventCode);
+            event.setType(typeEvent);
+            event.setNameEvent(nameEvent);
+            event.setRating(BigDecimal.valueOf(0.0));
+            event.setLocation(location);
+            event.setDescription(description);
+            event.setDurationMinutes(durationMinutes);
+            event.setMinimumAge(minimumAge);
+            event.setCreator(creator);
+            event.setActivityRating(activityPoints);
+            event.setDateCreation(LocalDateTime.now(ZoneId.of("Europe/Moscow")));
+
+            // Сохранение события
+            eventRepository.save(event);
+
+            return newEventCode;
         } catch (Exception ex) {
             throw new ResponseStatusException(HttpStatus.INTERNAL_SERVER_ERROR, "Failed to create event", ex);
         }

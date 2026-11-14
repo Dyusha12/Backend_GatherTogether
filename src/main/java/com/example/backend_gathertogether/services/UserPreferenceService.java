@@ -3,7 +3,6 @@ package com.example.backend_gathertogether.services;
 import com.example.backend_gathertogether.dto.EventRecommendation;
 import com.example.backend_gathertogether.models.*;
 import com.example.backend_gathertogether.repositories.*;
-import org.springframework.dao.DataAccessException;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -259,7 +258,6 @@ public class UserPreferenceService {
             UserPreferenceId id = new UserPreferenceId(userCode, interestCode);
             UserPreference pref = userPreferenceRepository.findById(id)
                     .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Preference not found"));
-
             int count = pref.getRatingCount();
 
             // Удаление предпочтения при отсутствии истории

@@ -45,15 +45,11 @@ public class TypeEventController {
     // Создание типа
     @Operation(
             summary = "Создать тип мероприятия",
-            description = "Создаёт новый тип мероприятия через процедуру в БД"
+            description = "Создаёт новый тип мероприятия"
     )
     @PostMapping
-    public ResponseEntity<String> createType(
-            @RequestParam String name
-    ) {
-
+    public ResponseEntity<String> createType(@RequestParam String name) {
         typeEventService.createType(name);
-
         return ResponseEntity.ok("Event type created successfully");
     }
 
@@ -79,13 +75,11 @@ public class TypeEventController {
     // Удаление типа
     @Operation(
             summary = "Удалить тип мероприятия",
-            description = "Удаляет тип мероприятия по его ID"
+            description = "Удаляет тип мероприятия по его идентификатору"
     )
     @DeleteMapping("/{id}")
     public ResponseEntity<String> deleteType(@PathVariable String id) {
-
         typeEventService.deleteType(id);
-
         return ResponseEntity.ok("Event type deleted successfully");
     }
 }

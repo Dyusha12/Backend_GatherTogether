@@ -8,6 +8,8 @@ import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.web.server.ResponseStatusException;
 
+import java.time.LocalDateTime;
+import java.time.ZoneId;
 import java.util.List;
 
 @Service
@@ -46,20 +48,17 @@ public class ReviewEventService {
                                      Integer rating,
                                      String comment) {
 
-        // Проверка на существование типа отзыва
-        if (!reviewTypeRepository.existsById(typeCode)) {
-            throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Review type not found");
-        }
+        // Получение типа отзыва
+        ReviewType reviewType = reviewTypeRepository.findById(typeCode)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Review type not found"));
 
-        // Проверка на существование пользователя
-        if (!userRepository.existsById(userCode)) {
-            throw new ResponseStatusException(HttpStatus.NOT_FOUND, "User not found");
-        }
+        // Получение пользователя
+        User user = userRepository.findById(userCode)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "User not found"));
 
-        // Проверка на существование мероприятия
-        if (eventCode != null && !eventRepository.existsById(eventCode)) {
-            throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Event not found");
-        }
+        // Получение мероприятия
+        Event event = eventRepository.findById(eventCode)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Event not found"));
 
         // Валидация рейтинга
         if (rating != null && (rating < 1 || rating > 5)) {
@@ -72,14 +71,31 @@ public class ReviewEventService {
         }
 
         try {
-            // Вызов процедуры
-            return reviewEventRepository.addReviewEvent(
-                    typeCode,
-                    userCode,
-                    eventCode,
-                    rating,
-                    comment
-            );
+            // Получение следующего номера отзыва
+            int nextId = reviewEventRepository.findAll().stream()
+                    .map(ReviewEvent::getReviewCodeEvent)
+                    .filter(code -> code.startsWith("RVWES"))
+                    .map(code -> code.substring(5))
+                    .mapToInt(Integer::parseInt)
+                    .max()
+                    .orElse(0) + 1;
+
+            // Формирование нового кода
+            String reviewCode = "RVWES" + nextId;
+
+            // Создание нового отзыва
+            ReviewEvent review = new ReviewEvent();
+
+            review.setReviewCodeEvent(reviewCode);
+            review.setType(reviewType);
+            review.setUser(user);
+            review.setEvent(event);
+            review.setRating(rating);
+            review.setComment(comment);
+            review.setDateCreation(LocalDateTime.now(ZoneId.of("Europe/Moscow")));
+
+            // Сохранение отзыва
+            return reviewEventRepository.save(review);
         } catch (Exception ex) {
             throw new ResponseStatusException(HttpStatus.INTERNAL_SERVER_ERROR, "Failed to create review event", ex);
         }

@@ -26,7 +26,7 @@ public class EmailController {
             description = "Генерирует и отправляет код подтверждения на указанный email пользователя"
     )
     @PostMapping("/send-code")
-    public String sendCode(@RequestParam String email) throws MessagingException { //x2
+    public String sendCode(@RequestParam String email) throws MessagingException {
         return emailService.sendConfirmationCode(email);
     }
 }

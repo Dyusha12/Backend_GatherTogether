@@ -26,7 +26,7 @@ public class InterestController {
             description = "Возвращает список всех интересов"
     )
     @GetMapping
-    public List<Interest> getAllInterests() { //x2
+    public List<Interest> getAllInterests() {
         return interestService.getAllInterests();
     }
 
@@ -45,15 +45,11 @@ public class InterestController {
     // Создать интерес
     @Operation(
             summary = "Создать интерес",
-            description = "Создаёт новый интерес через процедуру в БД"
+            description = "Создаёт новый интерес"
     )
     @PostMapping
-    public ResponseEntity<String> createInterest(
-            @RequestParam String name
-    ) {
-
+    public ResponseEntity<String> createInterest(@RequestParam String name) {
         interestService.createInterest(name);
-
         return ResponseEntity.ok("Interest created successfully");
     }
 
@@ -79,13 +75,11 @@ public class InterestController {
     // Удаление интереса
     @Operation(
             summary = "Удалить интерес",
-            description = "Удаляет интерес по его ID"
+            description = "Удаляет интерес по его идентификатору"
     )
     @DeleteMapping("/{id}")
     public ResponseEntity<String> deleteInterest(@PathVariable String id) {
-
         interestService.deleteInterest(id);
-
         return ResponseEntity.ok("Interest deleted successfully");
     }
 }

@@ -11,6 +11,7 @@ import org.springframework.web.server.ResponseStatusException;
 
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
+import java.time.ZoneId;
 import java.util.List;
 
 @Service
@@ -74,10 +75,9 @@ public class EventSessionService {
                                 Integer ticketsTotal,
                                 BigDecimal cost) {
 
-        // Проверка существования мероприятия
-        if (!eventRepository.existsById(eventCode)) {
-            throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Event not found");
-        }
+        // Получение мероприятия
+        Event event = eventRepository.findById(eventCode)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Event not found"));
 
         // Проверка количества участников
         if (people != null && people < 0) {
@@ -103,13 +103,34 @@ public class EventSessionService {
 
         // Вызов процедуры
         try {
-            return sessionRepository.addSession(
-                    eventCode,
-                    date,
-                    people,
-                    cost != null ? cost : BigDecimal.ZERO,
-                    ticketsTotal
-            );
+            // Получение следующего номера сессии
+            int nextNumber = sessionRepository.findAll()
+                    .stream()
+                    .map(EventSession::getSessionCode)
+                    .filter(code -> code.startsWith("SES"))
+                    .map(code -> code.substring(3))
+                    .mapToInt(Integer::parseInt)
+                    .max()
+                    .orElse(0) + 1;
+
+            // Формирование нового кода сессии
+            String newSessionCode = "SES" + nextNumber;
+
+            // Создание новой сессии
+            EventSession session = new EventSession();
+
+            session.setSessionCode(newSessionCode);
+            session.setEvent(event);
+            session.setDateEvent(date.atZone(ZoneId.of("Europe/Moscow")).toLocalDateTime());
+            session.setNumberPeople(people);
+            session.setCost(cost != null ? cost : BigDecimal.ZERO);
+            session.setTicketsTotal(ticketsTotal);
+            session.setTicketsAvailable(ticketsTotal);
+
+            // Сохранение сессии
+            sessionRepository.save(session);
+
+            return newSessionCode;
         } catch (Exception ex) {
             throw new ResponseStatusException(HttpStatus.INTERNAL_SERVER_ERROR, "Failed to create event session", ex);
         }

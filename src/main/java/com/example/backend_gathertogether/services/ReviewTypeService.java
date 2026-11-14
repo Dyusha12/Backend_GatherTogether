@@ -40,8 +40,26 @@ public class ReviewTypeService {
         }
 
         try {
-            // Вызов процедуры
-            reviewTypeRepository.addTypeReview(name);
+            // Получение последнего номера типа
+            int nextId = reviewTypeRepository.findAll().stream()
+                    .map(ReviewType::getCode)
+                    .filter(code -> code.startsWith("RVWTP"))
+                    .map(code -> code.substring(5))
+                    .mapToInt(Integer::parseInt)
+                    .max()
+                    .orElse(0) + 1;
+
+            // Формирование нового кода типа
+            String typeCode = "RVWTP" + nextId;
+
+            // Создание нового типа
+            ReviewType reviewType = new ReviewType();
+
+            reviewType.setCode(typeCode);
+            reviewType.setName(name);
+
+            // Сохранение типа
+            reviewTypeRepository.save(reviewType);
         } catch (Exception ex) {
             throw new ResponseStatusException(HttpStatus.INTERNAL_SERVER_ERROR, "Failed to create review type");
         }

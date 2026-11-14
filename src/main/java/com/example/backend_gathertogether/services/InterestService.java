@@ -39,9 +39,28 @@ public class InterestService {
                     HttpStatus.BAD_REQUEST, "Interest already exists");
         }
 
-        // Вызов процедуры
         try {
-            interestRepository.addInterest(name);
+            // Получение следующего номера интереса
+            int nextNumber = interestRepository.findAll()
+                    .stream()
+                    .map(Interest::getCode)
+                    .filter(code -> code.startsWith("NTRST"))
+                    .map(code -> code.substring(5))
+                    .mapToInt(Integer::parseInt)
+                    .max()
+                    .orElse(0) + 1;
+
+            // Формирование нового кода интереса
+            String newInterestCode = "NTRST" + nextNumber;
+
+            // Создание нового интереса
+            Interest interest = new Interest();
+
+            interest.setCode(newInterestCode);
+            interest.setName(name);
+
+            // Сохранение интереса
+            interestRepository.save(interest);
         } catch (Exception ex) {
             throw new ResponseStatusException(HttpStatus.INTERNAL_SERVER_ERROR, "Failed to create interest", ex);
         }

@@ -3,7 +3,6 @@ package com.example.backend_gathertogether.controllers;
 import com.example.backend_gathertogether.jwt.JwtService;
 import com.example.backend_gathertogether.models.User;
 import com.example.backend_gathertogether.services.UserService;
-import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
@@ -44,7 +43,7 @@ public class UserController {
             summary = "Получить пользователя по ID",
             description = "Возвращает пользователя по его уникальному коду"
     )
-    @GetMapping("/{id}") //x4
+    @GetMapping("/{id}")
     public ResponseEntity<User> getUserById(@PathVariable String id) {
         return ResponseEntity.ok(userService.getUserById(id));
     }
@@ -55,17 +54,17 @@ public class UserController {
             description = "Проверяет существует ли пользователь с таким email"
     )
     @GetMapping("/check-email")
-    public ResponseEntity<Boolean> checkEmail(@RequestParam String email) { //x2
+    public ResponseEntity<Boolean> checkEmail(@RequestParam String email) {
         return ResponseEntity.ok(userService.emailExists(email));
     }
 
     // Регистрация пользователя
     @Operation(
             summary = "Регистрация пользователя",
-            description = "Создаёт нового пользователя через функцию в БД"
+            description = "Создаёт нового пользователя"
     )
     @PostMapping("/register")
-    public ResponseEntity<User> register( //x1
+    public ResponseEntity<User> register(
             @RequestParam String email,
             @RequestParam String password,
             @RequestParam String surname,
@@ -89,7 +88,7 @@ public class UserController {
             summary = "Авторизация пользователя",
             description = "Проверяет email и пароль пользователя"
     )
-    @PostMapping("/login") //x2
+    @PostMapping("/login")
     public ResponseEntity<Map<String, String>> login(
             @RequestParam String email,
             @RequestParam String password
@@ -119,7 +118,7 @@ public class UserController {
             description = "Генерирует новый access token по refresh token"
     )
     @PostMapping("/refresh")
-    public ResponseEntity<?> refresh(@RequestParam String refreshToken) { //x1
+    public ResponseEntity<?> refresh(@RequestParam String refreshToken) {
 
         if (!jwtService.isValid(refreshToken)) {
             throw new RuntimeException("Invalid refresh token");
@@ -139,10 +138,10 @@ public class UserController {
     // Обновление пользователя
     @Operation(
             summary = "Обновить пользователя",
-            description = "Обновляет данные пользователя"
+            description = "Частично обновляет данные пользователя"
     )
     @PutMapping("/{id}")
-    public ResponseEntity<User> updateUser( //x1
+    public ResponseEntity<User> updateUser(
             @PathVariable String id,
 
             @RequestParam(required = false) String name,
@@ -159,13 +158,11 @@ public class UserController {
     // Удаление пользователя
     @Operation(
             summary = "Удалить пользователя",
-            description = "Удаляет пользователя по его ID"
+            description = "Удаляет пользователя по его идентификатору"
     )
     @DeleteMapping("/{id}")
     public ResponseEntity<Void> deleteUser(@PathVariable String id) {
-
         userService.deleteUser(id);
-
         return ResponseEntity.noContent().build();
     }
 
@@ -185,7 +182,7 @@ public class UserController {
             description = "Сохраняет фотографию пользователя для профиля"
     )
     @PostMapping(value = "/{id}/avatar", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
-    public ResponseEntity<String> uploadPhoto( //x2
+    public ResponseEntity<String> uploadPhoto(
             @PathVariable String id,
             @RequestPart("file") MultipartFile file
     ){
@@ -199,7 +196,7 @@ public class UserController {
             description = "Позволяет просмотреть текущую картинку профиля пользователя"
     )
     @GetMapping("/{id}/avatar")
-    public ResponseEntity<byte[]> getPhoto(@PathVariable String id) { //x7
+    public ResponseEntity<byte[]> getPhoto(@PathVariable String id) {
 
         User user = userService.getUserById(id);
 
@@ -218,7 +215,7 @@ public class UserController {
             description = "Позволяет удалить текущую картинку профиля пользователя"
     )
     @DeleteMapping("/{id}/avatar")
-    public ResponseEntity<String> deleteAvatar(@PathVariable String id) { //x1
+    public ResponseEntity<String> deleteAvatar(@PathVariable String id) {
         userService.deleteUserPhoto(id);
         return ResponseEntity.ok("Avatar deleted");
     }

@@ -42,13 +42,9 @@ public class EventLocationService {
                                String description,
                                String url) {
 
-        // Проверка типа
-        if (!typeLocationRepository.existsById(type)) {
-            throw new ResponseStatusException(
-                    HttpStatus.NOT_FOUND,
-                    "Location type not found"
-            );
-        }
+        // Получение типа локации
+        TypeLocation locationType = typeLocationRepository.findById(type)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Location type not found"));
 
         // Проверка на уникальность
         if (locationRepository.existsByNameLocationAndAddress(name, address)) {
@@ -63,9 +59,33 @@ public class EventLocationService {
         // Валидация координат
         validateCoordinates(lat, lon);
 
-        // Вызов процедуры
         try {
-            locationRepository.addPlace(name, type, address, lat, lon,  description, url);
+            // Получение следующего номера локации
+            int nextId = locationRepository.findAll().stream()
+                    .map(EventLocation::getLocationCode)
+                    .filter(code -> code.startsWith("PLC"))
+                    .map(code -> code.substring(3))
+                    .mapToInt(Integer::parseInt)
+                    .max()
+                    .orElse(0) + 1;
+
+            // Формирование нового кода
+            String locationCode = "PLC" + nextId;
+
+            // Создание новой локации
+            EventLocation location = new EventLocation();
+
+            location.setLocationCode(locationCode);
+            location.setNameLocation(name);
+            location.setTypeLocation(locationType);
+            location.setAddress(address);
+            location.setLatitude(lat);
+            location.setLongitude(lon);
+            location.setDescription(description);
+            location.setImageUrl(url);
+
+            // Сохранение локации
+            locationRepository.save(location);
         } catch (Exception ex) {
             throw new ResponseStatusException(HttpStatus.INTERNAL_SERVER_ERROR, "Failed to create location", ex);
         }

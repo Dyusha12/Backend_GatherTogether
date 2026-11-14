@@ -10,8 +10,11 @@ import org.springframework.web.multipart.MultipartFile;
 import org.springframework.web.server.ResponseStatusException;
 
 import java.time.LocalDate;
+import java.time.LocalDateTime;
+import java.time.ZoneId;
 import java.util.Arrays;
 import java.util.List;
+import java.util.UUID;
 
 @Service
 public class UserService {
@@ -61,17 +64,28 @@ public class UserService {
         String hashedPassword = hashPassword(password);
 
         try {
-            // Вызов функции БД
-            String newUserId = userRepository.addUser(
-                    email,
-                    hashedPassword,
-                    lastName,
-                    firstName,
-                    birthDate
-            );
+            // Формирование нового идентификатора пользователя
+            String userCode = "USR_" + UUID.randomUUID()
+                    .toString()
+                    .replace("-", "");
+
+            // Создание нового пользователя
+            User user = new User();
+
+            user.setUserCode(userCode);
+            user.setMail(email);
+            user.setPassword(hashedPassword);
+            user.setSurname(lastName);
+            user.setName(firstName);
+            user.setDateBirth(birthDate);
+            user.setRating(0);
+            user.setDateCreation(LocalDateTime.now(ZoneId.of("Europe/Moscow")));
+
+            // Сохранение пользователя
+            userRepository.save(user);
 
             // Возвращение созданного пользователя
-            return getUserById(newUserId);
+            return user;
         } catch (Exception ex) {
             throw new ResponseStatusException(HttpStatus.INTERNAL_SERVER_ERROR, "Failed to create user", ex);
         }

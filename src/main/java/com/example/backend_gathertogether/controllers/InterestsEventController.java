@@ -1,7 +1,6 @@
 package com.example.backend_gathertogether.controllers;
 
 import com.example.backend_gathertogether.models.Interest;
-import com.example.backend_gathertogether.models.InterestsEvent;
 import com.example.backend_gathertogether.services.InterestsEventService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
@@ -26,7 +25,7 @@ public class InterestsEventController {
             description = "Связывает интерес с мероприятием"
     )
     @PostMapping
-    public void addInterest( //x1
+    public void addInterest(
             @RequestParam String eventCode,
             @RequestParam String interestCode
     ) {
@@ -39,7 +38,7 @@ public class InterestsEventController {
             description = "Возвращает список интересов конкретного мероприятия"
     )
     @GetMapping("/event/{eventCode}")
-    public List<Interest> getByEvent(@PathVariable String eventCode) { //x3
+    public List<Interest> getByEvent(@PathVariable String eventCode) {
         return eventInterestService.getInterestsByEvent(eventCode);
     }
 

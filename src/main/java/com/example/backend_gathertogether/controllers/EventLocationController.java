@@ -27,7 +27,7 @@ public class EventLocationController {
             description = "Возвращает список всех мест проведения мероприятий"
     )
     @GetMapping
-    public ResponseEntity<List<EventLocation>> getAllLocations() { //x2
+    public ResponseEntity<List<EventLocation>> getAllLocations() {
         return ResponseEntity.ok(locationService.getAllLocations());
     }
 
@@ -44,7 +44,7 @@ public class EventLocationController {
     // Создание локации
     @Operation(
             summary = "Создать новую локацию",
-            description = "Создаёт новое место проведения мероприятия через процедуру в БД"
+            description = "Создаёт новое место проведения мероприятий"
     )
     @PostMapping
     public ResponseEntity<String> createLocation(
@@ -73,9 +73,9 @@ public class EventLocationController {
     // Обновление локации
     @Operation(
             summary = "Обновить локацию",
-            description = "Частично обновляет данные существующей локации"
+            description = "Частично обновляет данные существующего места проведения мероприятий"
     )
-    @PatchMapping("/{id}")
+    @PutMapping("/{id}")
     public ResponseEntity<EventLocation> updateLocation(
             @PathVariable String id,
 
@@ -105,7 +105,7 @@ public class EventLocationController {
     // Удаление локации
     @Operation(
             summary = "Удалить локацию",
-            description = "Удаляет локацию по её ID"
+            description = "Удаляет место проведение мероприятий по её идентификатору"
     )
     @DeleteMapping("/{id}")
     public ResponseEntity<Void> deleteLocation(@PathVariable String id) {
@@ -118,7 +118,7 @@ public class EventLocationController {
     // Поиск по адресу
     @Operation(
             summary = "Поиск локаций по адресу",
-            description = "Возвращает список локаций, содержащих указанный текст в адресе"
+            description = "Возвращает список мест проведений мероприятий, содержащие указанный текст в адресе"
     )
     @GetMapping("/search/address")
     public ResponseEntity<List<EventLocation>> searchByAddress(@RequestParam String address) {
@@ -128,7 +128,7 @@ public class EventLocationController {
     // Поиск по названию
     @Operation(
             summary = "Поиск локаций по названию",
-            description = "Возвращает список локаций по названию мероприятия (без учёта регистра)"
+            description = "Возвращает список мест проведений мероприятий по названию мероприятия"
     )
     @GetMapping("/search/name")
     public ResponseEntity<List<EventLocation>> searchByName(@RequestParam String name) {

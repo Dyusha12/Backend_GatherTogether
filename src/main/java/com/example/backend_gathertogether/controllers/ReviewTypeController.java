@@ -79,13 +79,11 @@ public class ReviewTypeController {
     // Удаление типа
     @Operation(
             summary = "Удалить тип отзыва",
-            description = "Удаляет тип отзыва по его ID"
+            description = "Удаляет тип отзыва по его идентификатору"
     )
     @DeleteMapping("/{id}")
     public ResponseEntity<String> deleteType(@PathVariable String id) {
-
         reviewTypeService.deleteType(id);
-
         return ResponseEntity.ok("Review type deleted successfully");
     }
 }

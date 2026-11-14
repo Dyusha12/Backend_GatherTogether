@@ -49,7 +49,7 @@ public class TicketController {
             description = "Возвращает все билеты, принадлежащие пользователю"
     )
     @GetMapping("/user/{userCode}")
-    public ResponseEntity<List<Ticket>> getByUser(@PathVariable String userCode) { //x3
+    public ResponseEntity<List<Ticket>> getByUser(@PathVariable String userCode) {
         return ResponseEntity.ok(ticketService.getTicketsByUser(userCode));
     }
 
@@ -59,7 +59,7 @@ public class TicketController {
             description = "Создаёт билет для пользователя на выбранную сессию с учётом доступности"
     )
     @PostMapping
-    public ResponseEntity<?> createTicket( //x1
+    public ResponseEntity<?> createTicket(
             @RequestParam String sessionCode,
             @RequestParam String userCode,
             @RequestParam Integer quantity
@@ -99,7 +99,7 @@ public class TicketController {
             description = "Удаляет билет и возвращает его в доступные для сессии"
     )
     @DeleteMapping("/{id}")
-    public ResponseEntity<String> deleteTicket(@PathVariable String id) { //x1
+    public ResponseEntity<String> deleteTicket(@PathVariable String id) {
 
         ticketService.deleteTicket(id);
 
@@ -111,7 +111,7 @@ public class TicketController {
             summary = "Билеты пользователя на сессии",
             description = "Возвращает все билеты пользователя на конкретную сессию"
     )
-    @GetMapping("/user/{userCode}/session/{sessionCode}") //x1
+    @GetMapping("/user/{userCode}/session/{sessionCode}")
     public ResponseEntity<List<Ticket>> getByUserAndSession(
             @PathVariable String userCode,
             @PathVariable String sessionCode

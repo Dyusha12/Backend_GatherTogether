@@ -34,7 +34,7 @@ public class User {
     private LocalDate dateBirth;
 
     @Column(name = "Rating")
-    private BigDecimal rating;
+    private Integer rating;
 
     @Column(name = "Date_creation")
     private LocalDateTime dateCreation;
@@ -94,11 +94,11 @@ public class User {
         this.dateBirth = dateBirth;
     }
 
-    public BigDecimal getRating() {
+    public Integer getRating() {
         return rating;
     }
 
-    public void setRating(BigDecimal rating) {
+    public void setRating(Integer rating) {
         this.rating = rating;
     }
 

@@ -26,7 +26,7 @@ public class ParticipantController {
             description = "Регистрирует пользователя на событие с проверкой мест и возраста"
     )
     @PostMapping("/register")
-    public ResponseEntity<Participant> register( //x3
+    public ResponseEntity<Participant> register(
             @RequestParam String sessionCode,
             @RequestParam String userCode) {
 
@@ -41,13 +41,13 @@ public class ParticipantController {
             description = "Устанавливает статус участия пользователя в мероприятии"
     )
     @PutMapping("/status")
-    public ResponseEntity<String> setStatus( //x2
+    public ResponseEntity<String> setStatus(
             @RequestParam String sessionCode,
             @RequestParam String userCode,
             @RequestParam ParticipationStatus status) {
 
         participantService.setParticipationStatus(sessionCode, userCode, status.name());
-        return ResponseEntity.ok("Статус обновлён: " + status);
+        return ResponseEntity.ok("Status updated: " + status);
     }
 
     // Получение будущих сеансов пользователя
@@ -56,7 +56,7 @@ public class ParticipantController {
             description = "Возвращает все сеансы, на которые пользователь записан и которые ещё не начались"
     )
     @GetMapping("/user/{userCode}/upcoming-sessions")
-    public ResponseEntity<List<EventSession>> getUpcomingSessionsByUser(@PathVariable String userCode) { //x1
+    public ResponseEntity<List<EventSession>> getUpcomingSessionsByUser(@PathVariable String userCode) {
         return ResponseEntity.ok(
                 participantService.getUpcomingSessionsByUser(userCode)
         );
@@ -68,7 +68,7 @@ public class ParticipantController {
             description = "Удаляет пользователя из списка участников мероприятия"
     )
     @DeleteMapping("/cancel")
-    public ResponseEntity<String> cancel( //x2
+    public ResponseEntity<String> cancel(
             @RequestParam String sessionCode,
             @RequestParam String userCode) {
 
@@ -97,7 +97,7 @@ public class ParticipantController {
     )
     @GetMapping("/event-session/{sessionCode}")
     public ResponseEntity<List<User>> getUsersBySession(@PathVariable String sessionCode) {
-        return ResponseEntity.ok( //x2
+        return ResponseEntity.ok(
                 participantService.getUsersBySession(sessionCode)
         );
     }
@@ -108,7 +108,7 @@ public class ParticipantController {
             description = "Возвращает участников мероприятия вместе с их статусом"
     )
     @GetMapping("/event-session/{sessionCode}/participants")
-    public ResponseEntity<List<Participant>> getParticipantsWithStatus( //x3
+    public ResponseEntity<List<Participant>> getParticipantsWithStatus(
             @PathVariable String sessionCode) {
 
         return ResponseEntity.ok(

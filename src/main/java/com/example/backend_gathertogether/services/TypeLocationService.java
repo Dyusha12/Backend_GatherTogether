@@ -39,8 +39,26 @@ public class TypeLocationService {
         }
 
         try {
-            // Вызов процедуры
-            typeLocationRepository.addTypeLocation(name);
+            // Получение последнего номера типа
+            int nextId = typeLocationRepository.findAll().stream()
+                    .map(TypeLocation::getTypeCode)
+                    .filter(code -> code.startsWith("TPLCT"))
+                    .map(code -> code.substring(5))
+                    .mapToInt(Integer::parseInt)
+                    .max()
+                    .orElse(0) + 1;
+
+            // Формирование нового кода типа
+            String typeCode = "TPLCT" + nextId;
+
+            // Создание нового типа
+            TypeLocation typeLocation = new TypeLocation();
+
+            typeLocation.setTypeCode(typeCode);
+            typeLocation.setTypeName(name);
+
+            // Сохранение типа
+            typeLocationRepository.save(typeLocation);
         } catch (Exception ex) {
             throw new ResponseStatusException(HttpStatus.INTERNAL_SERVER_ERROR, "Failed to create type location", ex);
         }
